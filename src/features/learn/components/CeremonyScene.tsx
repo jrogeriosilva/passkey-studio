@@ -182,12 +182,12 @@ export function CeremonyScene({ T, mode, step, ceremony }: Props & { ceremony: C
     // Authenticator positions on true 30° axes relative to Client (340, 254):
     // - USB: down-right along +X iso axis at (482, 336) -> dx = +142, dy = +82 (142/82 = 1.7317 ≈ √3)
     // - Hello: biometric enclave up-left along -X iso axis at (156, 148) + TPM stacked along +Z above laptop
-    // - Phone: up-left along -X iso axis at (150, 144)
+    // - Phone: down-right in front of laptop along +X iso axis at (480, 336) -> dx = +140, dy = +82 (140/82 = 1.707 ≈ √3)
     const usbInserted = ['inserted', 'blink', 'touch', 'signed', 'done'].includes(step.st);
     const usbSlideOffset: [number, number] = usbInserted ? [0, 0] : [21, 12]; // Slides along exact +30° iso X-axis
     const usbPos: [number, number] = [482 + usbSlideOffset[0], 336 + usbSlideOffset[1]];
     const helloPos: [number, number] = [156, 148];
-    const phonePos: [number, number] = [150, 144];
+    const phonePos: [number, number] = [480, 336];
 
     // Windows Hello + TPM exploded Z-stack height
     const tpmUnlocked = ['match', 'sign', 'done'].includes(step.st);
@@ -196,6 +196,14 @@ export function CeremonyScene({ T, mode, step, ceremony }: Props & { ceremony: C
 
     // Phone hybrid tunnel state
     const phoneTunnel = ceremony === 'phone' && ['ble', 'prompt', 'sign', 'return'].includes(step.st);
+    // 3D isometric elevated sky-bridge tunnel between Laptop top (320, 148) and Phone top (456, 246)
+    const phoneTunnelForward: Array<[number, number]> = [
+        [320, 148],
+        [320, 88],
+        [456, 166.5],
+        [456, 246],
+    ];
+    const phoneTunnelPathD = `M${phoneTunnelForward.map(p => `${p[0]} ${p[1]}`).join('L')}`;
     const packet = step.pkt;
 
     // Compute true isometric packet path & interpolated packet coordinates
@@ -204,23 +212,8 @@ export function CeremonyScene({ T, mode, step, ceremony }: Props & { ceremony: C
 
     if (packet) {
         if (ceremony === 'phone' && (packet.from === 'auth' || packet.to === 'auth')) {
-            // 3D isometric elevated sky-bridge tunnel:
-            // From Phone (150, 62) -> up-right along -Y iso axis to Relay (228, 17)
-            // -> down-right along +X iso axis to (322, 71) -> vertical -Z drop into Laptop (322, 165)
             const pts: Array<[number, number]> =
-                packet.from === 'auth'
-                    ? [
-                          [150, 62],
-                          [228, 17],
-                          [322, 71],
-                          [322, 165],
-                      ]
-                    : [
-                          [322, 165],
-                          [322, 71],
-                          [228, 17],
-                          [150, 62],
-                      ];
+                packet.from === 'auth' ? [...phoneTunnelForward].reverse() : phoneTunnelForward;
             transferPath = `M${pts.map(p => `${p[0]} ${p[1]}`).join('L')}`;
             const seg = packetProgress * 3;
             const idx = Math.min(2, Math.floor(seg));
@@ -419,89 +412,6 @@ export function CeremonyScene({ T, mode, step, ceremony }: Props & { ceremony: C
                     </g>
                 )}
 
-                {ceremony === 'phone' && (
-                    <>
-                        {/* Isometric Optical QR Scan Frustum during phone-in */}
-                        {step.st === 'phone-in' && (
-                            <g className="iso-qr-frustum" opacity={upperOpacity}>
-                                <polygon
-                                    points="170,112 296,178 296,214 170,132"
-                                    className="iso-scan-cone"
-                                />
-                                <line
-                                    x1="170"
-                                    y1="122"
-                                    x2="296"
-                                    y2="196"
-                                    stroke="var(--flow)"
-                                    strokeDasharray="4 4"
-                                    strokeWidth="1.5"
-                                />
-                            </g>
-                        )}
-
-                        <g
-                            className={`iso-device ${step.who === 'auth' ? 'iso-active' : ''}`}
-                            transform={`translate(${phonePos[0]} ${phonePos[1] + authLift + (1 - authBuild) * 44})`}
-                            opacity={authOpacity}
-                        >
-                            <IsometricPhone state={step.phone ?? 'off'} active={step.who === 'auth'} />
-                            <text x="0" y="60">
-                                {T.phone.auth}
-                            </text>
-                            <text x="0" y="78" className="iso-sub">
-                                {step.phone === 'ok'
-                                    ? T.phSigned
-                                    : step.phone === 'prompt'
-                                      ? T.phTouch
-                                      : 'CTAP2 · Hybrid'}
-                            </text>
-                        </g>
-
-                        {/* Isometric BLE Waves & 3D Sky-Bridge Encrypted Tunnel */}
-                        {phoneTunnel && (
-                            <g opacity={upperOpacity}>
-                                <path
-                                    d="M150 62L228 17L322 71L322 165"
-                                    fill="none"
-                                    stroke="var(--flow)"
-                                    strokeDasharray="5 5"
-                                    strokeWidth="1.6"
-                                />
-                                {/* Elevated isometric relay node on the tunnel apex (228, 17) */}
-                                <polygon
-                                    points={isoPts(
-                                        [
-                                            [-10, -10, 0],
-                                            [10, -10, 0],
-                                            [10, 10, 0],
-                                            [-10, 10, 0],
-                                        ],
-                                        228,
-                                        17,
-                                    )}
-                                    className="iso-top"
-                                    stroke="var(--flow)"
-                                />
-                                <text x="308" y="24" className="iso-protocol">
-                                    {T.tunnelLbl}
-                                </text>
-                                {/* Isometric BLE proximity arcs between Phone and Laptop */}
-                                <path
-                                    d="M210 176Q236 166 242 192M220 168Q250 156 256 188"
-                                    fill="none"
-                                    stroke="var(--flow)"
-                                    strokeWidth="1.5"
-                                    className="iso-ble-waves"
-                                />
-                                <text x="248" y="152" className="iso-protocol">
-                                    {T.bleLbl}
-                                </text>
-                            </g>
-                        )}
-                    </>
-                )}
-
                 {/* LAYER 5: Browser (Client Laptop) at (340, 254) */}
                 <g
                     className={`iso-device ${step.who === 'client' ? 'iso-active' : ''}`}
@@ -565,7 +475,90 @@ export function CeremonyScene({ T, mode, step, ceremony }: Props & { ceremony: C
                     </text>
                 </g>
 
-                {/* LAYER 6: Foreground USB Security Key Node at (482, 336) along +X iso axis */}
+                {/* LAYER 6: Foreground Authenticator Nodes along +X iso axis in front of Laptop */}
+                {ceremony === 'phone' && (
+                    <>
+                        {/* Isometric Optical QR Scan Frustum from Laptop QR to Phone rear camera */}
+                        {step.st === 'phone-in' && (
+                            <g className="iso-qr-frustum" opacity={upperOpacity}>
+                                <polygon
+                                    points="312,172 474,250 474,264 312,204"
+                                    className="iso-scan-cone"
+                                />
+                                <line
+                                    x1="312"
+                                    y1="188"
+                                    x2="474"
+                                    y2="257"
+                                    stroke="var(--flow)"
+                                    strokeDasharray="4 4"
+                                    strokeWidth="1.5"
+                                />
+                            </g>
+                        )}
+
+                        <g
+                            className={`iso-device ${step.who === 'auth' ? 'iso-active' : ''}`}
+                            transform={`translate(${phonePos[0]} ${phonePos[1] + authLift + (1 - authBuild) * 44})`}
+                            opacity={authOpacity}
+                        >
+                            <IsometricPhone state={step.phone ?? 'off'} active={step.who === 'auth'} />
+                            <text x="64" y="18" style={{ textAnchor: 'start' }}>
+                                {T.phone.auth}
+                            </text>
+                            <text x="64" y="36" className="iso-sub" style={{ textAnchor: 'start' }}>
+                                {step.phone === 'ok'
+                                    ? T.phSigned
+                                    : step.phone === 'prompt'
+                                      ? T.phTouch
+                                      : 'CTAP2 · Hybrid'}
+                            </text>
+                        </g>
+
+                        {/* Isometric BLE Waves & 3D Sky-Bridge Encrypted Tunnel */}
+                        {phoneTunnel && (
+                            <g opacity={upperOpacity}>
+                                <path
+                                    d={phoneTunnelPathD}
+                                    fill="none"
+                                    stroke="var(--flow)"
+                                    strokeDasharray="5 5"
+                                    strokeWidth="1.6"
+                                />
+                                {/* Elevated isometric relay node on the tunnel bridge (388, 127.25) */}
+                                <polygon
+                                    points={isoPts(
+                                        [
+                                            [-10, -10, 0],
+                                            [10, -10, 0],
+                                            [10, 10, 0],
+                                            [-10, 10, 0],
+                                        ],
+                                        388,
+                                        127.25,
+                                    )}
+                                    className="iso-top"
+                                    stroke="var(--flow)"
+                                />
+                                <text x="404" y="104" className="iso-protocol">
+                                    {T.tunnelLbl}
+                                </text>
+                                {/* Isometric BLE proximity arcs between Laptop and Phone */}
+                                <path
+                                    d="M410 282Q432 276 434 300M420 274Q446 266 448 296"
+                                    fill="none"
+                                    stroke="var(--flow)"
+                                    strokeWidth="1.5"
+                                    className="iso-ble-waves"
+                                />
+                                <text x="396" y="222" className="iso-protocol">
+                                    {T.bleLbl}
+                                </text>
+                            </g>
+                        )}
+                    </>
+                )}
+
                 {ceremony === 'usb' && (
                     <g
                         className={`iso-device ${step.who === 'auth' ? 'iso-active' : ''}`}
