@@ -1114,18 +1114,13 @@ ol.list li:not(.active) .d-wrap { visibility:hidden; }
   .isometric-scene .iso-packet-dot { fill: #d8e7ff; stroke: var(--flow); stroke-width: 1.5; }
   .isometric-scene .iso-packet-halo { fill: var(--flow); opacity: 0.28; stroke: none; }
   .isometric-scene .iso-scan-cone { fill: rgba(132, 176, 255, 0.14); stroke: none; }
-  .stage.is-playing .isometric-scene:not(.iso-pinned) .iso-camera-rig { animation: iso-camera-drift 9s sine-in-out infinite alternate; }
+  .isometric-scene .iso-three-stage { width: 740px; height: 476px; max-height: none; }
   @keyframes iso-packet-travel {
     0% { offset-distance: 6%; opacity: 0.35; }
     20% { opacity: 1; }
     85% { opacity: 1; }
     100% { offset-distance: 94%; opacity: 0.25; }
   }
-  @keyframes iso-camera-drift {
-    from { transform: translate(-1.8px, -1px); }
-    to { transform: translate(1.8px, 1px); }
-  }
-
   .isometric-scene .iso-usb-unit,
   .isometric-scene .iso-tpm-stack {
     transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);

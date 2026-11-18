@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 
 /**
  * True isometric projection (30° ground axes, 120° separation, parallel orthographic projection).
@@ -149,125 +149,145 @@ export function IsometricUsbKey({
     flipped?: boolean;
 }) {
     const dir = flipped ? -1 : 1;
-    const pressZ = touching ? -2.5 : 0;
+    const clip = useId();
+    // Seat the shoulder (x = -16) flush against the socket on the x = 42 face.
+    const size = .8;
+    const socketY = -12;
+    const [cx, cy] = iso(42 + 16 * size, socketY, 8.5 - 3 * size);
+    const lip = iso(42, socketY, 8.5 + 2 * size);
     return (
-        <g transform={`translate(0 ${pressZ})`} className="iso-usb-unit">
-            {/* Soft contact shadow */}
-            <polygon
-                points={isoPts([
-                    [-36 * dir, -14, -4],
-                    [38 * dir, -14, -4],
-                    [38 * dir, 14, -4],
-                    [-36 * dir, 14, -4],
-                ])}
-                className="iso-shadow"
-            />
-            {/* Metallic USB-A connector plug */}
-            <IsoBlock
-                x0={flipped ? 18 : -36}
-                y0={-8}
-                z0={1}
-                x1={flipped ? 38 : -16}
-                y1={8}
-                z1={5}
-                topClass="iso-metal-top"
-                leftClass="iso-metal-left"
-                rightClass="iso-metal-right"
-            />
-            {/* USB contact cutouts on top of plug */}
-            <polygon
-                points={isoPts([
-                    [flipped ? 24 : -31, -5, 5.2],
-                    [flipped ? 29 : -26, -5, 5.2],
-                    [flipped ? 29 : -26, -1.5, 5.2],
-                    [flipped ? 24 : -31, -1.5, 5.2],
-                ])}
-                className="iso-side"
-            />
-            <polygon
-                points={isoPts([
-                    [flipped ? 24 : -31, 1.5, 5.2],
-                    [flipped ? 29 : -26, 1.5, 5.2],
-                    [flipped ? 29 : -26, 5, 5.2],
-                    [flipped ? 24 : -31, 5, 5.2],
-                ])}
-                className="iso-side"
-            />
-
-            {/* Main security key body (extruded block) */}
-            <IsoBlock
-                x0={flipped ? -34 : -16}
-                y0={-13}
-                z0={0}
-                x1={flipped ? 18 : 36}
-                y1={13}
-                z1={7}
-                topClass="iso-top"
-                leftClass="iso-front"
-                rightClass="iso-side"
-            />
-
-            {/* Inner inset frame on top face */}
-            <polygon
-                points={isoPts([
-                    [flipped ? -29 : -12, -9.5, 7.2],
-                    [flipped ? 14 : 31, -9.5, 7.2],
-                    [flipped ? 14 : 31, 9.5, 7.2],
-                    [flipped ? -29 : -12, 9.5, 7.2],
-                ])}
-                className="iso-detail"
-            />
-
-            {/* Capacitive touch sensor on the isometric top plane */}
-            <g transform={`translate(${iso(flipped ? -4 : 6, 0, 7.5).join(' ')})`}>
-                <g transform="matrix(.866 .5 -.866 .5 0 0)">
-                    <circle
-                        cx="0"
-                        cy="0"
-                        r="7.5"
-                        className={
-                            touching
-                                ? 'iso-touch'
-                                : signed
-                                  ? 'iso-verified-fill'
-                                  : blinking
-                                    ? 'iso-sensor iso-sensor-blink'
-                                    : 'iso-sensor'
-                        }
-                    />
-                    <circle cx="0" cy="0" r="4.2" fill="none" className="iso-sensor-core" />
-                </g>
-                {/* Touch / blink expanding isometric rings lifting along Z */}
-                {(touching || blinking) && (
-                    <g className="iso-pulse-rings" fill="none">
-                        <ellipse
-                            cx="0"
-                            cy="-4"
-                            rx="11"
-                            ry="6.4"
-                            className={touching ? 'iso-ring-touch' : 'iso-ring-blink'}
+        <g>
+            <defs>
+                <clipPath id={clip}>
+                    <polygon points={`${lip[0]-100},${lip[1]+57.735} ${lip[0]+200},${lip[1]-115.47} 300,200 -100,200`} />
+                </clipPath>
+            </defs>
+            <g clipPath={`url(#${clip})`}>
+                <g className="iso-usb-slide">
+                    <g transform={`translate(${cx} ${cy}) scale(${size})`}>
+                        {/* Soft contact shadow */}
+                        <polygon
+                            points={isoPts([
+                                [-36 * dir, -14, -4],
+                                [38 * dir, -14, -4],
+                                [38 * dir, 14, -4],
+                                [-36 * dir, 14, -4],
+                            ])}
+                            className="iso-shadow"
                         />
-                        <ellipse
-                            cx="0"
-                            cy="-9"
-                            rx="16"
-                            ry="9.2"
-                            className={touching ? 'iso-ring-touch-outer' : 'iso-ring-blink-outer'}
+                        {/* Metallic USB-A connector plug */}
+                        <IsoBlock
+                            x0={flipped ? 18 : -36}
+                            y0={-8}
+                            z0={1}
+                            x1={flipped ? 38 : -16}
+                            y1={8}
+                            z1={5}
+                            topClass="iso-metal-top"
+                            leftClass="iso-metal-left"
+                            rightClass="iso-metal-right"
                         />
+                        {/* USB contact cutouts on top of plug */}
+                        <polygon
+                            points={isoPts([
+                                [flipped ? 24 : -31, -5, 5.2],
+                                [flipped ? 29 : -26, -5, 5.2],
+                                [flipped ? 29 : -26, -1.5, 5.2],
+                                [flipped ? 24 : -31, -1.5, 5.2],
+                            ])}
+                            className="iso-side"
+                        />
+                        <polygon
+                            points={isoPts([
+                                [flipped ? 24 : -31, 1.5, 5.2],
+                                [flipped ? 29 : -26, 1.5, 5.2],
+                                [flipped ? 29 : -26, 5, 5.2],
+                                [flipped ? 24 : -31, 5, 5.2],
+                            ])}
+                            className="iso-side"
+                        />
+
                     </g>
-                )}
+                </g>
             </g>
+            <g className="iso-usb-slide">
+                <g transform={`translate(${cx} ${cy}) scale(${size})`}>
+                    {/* Main security key body (extruded block) */}
+                    <IsoBlock
+                        x0={flipped ? -34 : -16}
+                        y0={-13}
+                        z0={0}
+                        x1={flipped ? 18 : 36}
+                        y1={13}
+                        z1={7}
+                        topClass="iso-top"
+                        leftClass="iso-front"
+                        rightClass="iso-side"
+                    />
 
-            {/* Status LED bar */}
-            <polygon
-                points={isoPts([
-                    [flipped ? -18 : 18, -5, 7.5],
-                    [flipped ? -15 : 21, -5, 7.5],
-                    [flipped ? -15 : 21, 5, 7.5],
-                    [flipped ? -18 : 18, 5, 7.5],
-                ])}
-                className={signed ? 'iso-indicator-ok' : touching || blinking ? 'iso-touch' : 'iso-indicator'}
-            />
+                    {/* Inner inset frame on top face */}
+                    <polygon
+                        points={isoPts([
+                            [flipped ? -29 : -12, -9.5, 7.2],
+                            [flipped ? 14 : 31, -9.5, 7.2],
+                            [flipped ? 14 : 31, 9.5, 7.2],
+                            [flipped ? -29 : -12, 9.5, 7.2],
+                        ])}
+                        className="iso-detail"
+                    />
+
+                    {/* Capacitive touch sensor on the isometric top plane */}
+                    <g transform={`translate(${iso(flipped ? -4 : 6, 0, 7.5).join(' ')})`}>
+                        <g transform="matrix(.866 .5 -.866 .5 0 0)">
+                            <circle
+                                cx="0"
+                                cy="0"
+                                r="7.5"
+                                className={
+                                    touching
+                                        ? 'iso-touch'
+                                        : signed
+                                          ? 'iso-verified-fill'
+                                          : blinking
+                                            ? 'iso-sensor iso-sensor-blink'
+                                            : 'iso-sensor'
+                                }
+                            />
+                            <circle cx="0" cy="0" r="4.2" fill="none" className="iso-sensor-core" />
+                        </g>
+                        {/* Touch / blink expanding isometric rings lifting along Z */}
+                        {(touching || blinking) && (
+                            <g className="iso-pulse-rings" fill="none">
+                                <ellipse
+                                    cx="0"
+                                    cy="-4"
+                                    rx="11"
+                                    ry="6.4"
+                                    className={touching ? 'iso-ring-touch' : 'iso-ring-blink'}
+                                />
+                                <ellipse
+                                    cx="0"
+                                    cy="-9"
+                                    rx="16"
+                                    ry="9.2"
+                                    className={touching ? 'iso-ring-touch-outer' : 'iso-ring-blink-outer'}
+                                />
+                            </g>
+                        )}
+                    </g>
+
+                    {/* Status LED bar */}
+                    <polygon
+                        points={isoPts([
+                            [flipped ? -18 : 18, -5, 7.5],
+                            [flipped ? -15 : 21, -5, 7.5],
+                            [flipped ? -15 : 21, 5, 7.5],
+                            [flipped ? -18 : 18, 5, 7.5],
+                        ])}
+                        className={signed ? 'iso-indicator-ok' : touching || blinking ? 'iso-touch' : 'iso-indicator'}
+                    />
+                </g>
+            </g>
         </g>
     );
 }
@@ -278,9 +298,11 @@ export function IsometricUsbKey({
  */
 export function IsometricLaptop({
     screen,
+    showTpm = false,
     active = false,
 }: {
     screen?: ReactNode;
+    showTpm?: boolean;
     active?: boolean;
 }) {
     return (
@@ -304,10 +326,10 @@ export function IsometricLaptop({
             {/* USB-C / USB-A ports on the right side face (x = 42) */}
             <polygon
                 points={isoPts([
-                    [42.2, -16, 9.5],
-                    [42.2, -6, 9.5],
-                    [42.2, -6, 7],
-                    [42.2, -16, 7],
+                    [42.2, -20, 11],
+                    [42.2, -4, 11],
+                    [42.2, -4, 6],
+                    [42.2, -20, 6],
                 ])}
                 className="iso-detail"
             />
@@ -321,48 +343,52 @@ export function IsometricLaptop({
                 className="iso-detail"
             />
 
-            {/* Recessed keyboard well on top face (z = 12.2): x in [-32, 8], y in [-26, 28] */}
-            <polygon
-                points={isoPts([
-                    [-32, -26, 12.2],
-                    [8, -26, 12.2],
-                    [8, 28, 12.2],
-                    [-32, 28, 12.2],
-                ])}
-                className="iso-side"
-            />
-            {/* Keyboard key rows */}
-            {[-24, -16, -8, 0].map(kx => (
-                <line
-                    key={`kr-${kx}`}
-                    x1={iso(kx, -23, 12.3)[0]}
-                    y1={iso(kx, -23, 12.3)[1]}
-                    x2={iso(kx, 25, 12.3)[0]}
-                    y2={iso(kx, 25, 12.3)[1]}
-                    className="iso-key-grid"
-                />
-            ))}
-            {[-16, -6, 4, 14].map(ky => (
-                <line
-                    key={`kc-${ky}`}
-                    x1={iso(-30, ky, 12.3)[0]}
-                    y1={iso(-30, ky, 12.3)[1]}
-                    x2={iso(6, ky, 12.3)[0]}
-                    y2={iso(6, ky, 12.3)[1]}
-                    className="iso-key-grid"
-                />
-            ))}
+            {showTpm ? <TpmCutaway /> : (
+                <>
+                    {/* Recessed keyboard well on top face (z = 12.2): x in [-32, 8], y in [-26, 28] */}
+                    <polygon
+                        points={isoPts([
+                            [-32, -26, 12.2],
+                            [8, -26, 12.2],
+                            [8, 28, 12.2],
+                            [-32, 28, 12.2],
+                        ])}
+                        className="iso-side"
+                    />
+                    {/* Keyboard key rows */}
+                    {[-24, -16, -8, 0].map(kx => (
+                        <line
+                            key={`kr-${kx}`}
+                            x1={iso(kx, -23, 12.3)[0]}
+                            y1={iso(kx, -23, 12.3)[1]}
+                            x2={iso(kx, 25, 12.3)[0]}
+                            y2={iso(kx, 25, 12.3)[1]}
+                            className="iso-key-grid"
+                        />
+                    ))}
+                    {[-16, -6, 4, 14].map(ky => (
+                        <line
+                            key={`kc-${ky}`}
+                            x1={iso(-30, ky, 12.3)[0]}
+                            y1={iso(-30, ky, 12.3)[1]}
+                            x2={iso(6, ky, 12.3)[0]}
+                            y2={iso(6, ky, 12.3)[1]}
+                            className="iso-key-grid"
+                        />
+                    ))}
 
-            {/* Trackpad on palmrest (x in [15, 34], y in [-11, 11], z = 12.2) */}
-            <polygon
-                points={isoPts([
-                    [15, -11, 12.2],
-                    [34, -11, 12.2],
-                    [34, 11, 12.2],
-                    [15, 11, 12.2],
-                ])}
-                className="iso-detail"
-            />
+                    {/* Trackpad on palmrest (x in [15, 34], y in [-11, 11], z = 12.2) */}
+                    <polygon
+                        points={isoPts([
+                            [15, -11, 12.2],
+                            [34, -11, 12.2],
+                            [34, 11, 12.2],
+                            [15, 11, 12.2],
+                        ])}
+                        className="iso-detail"
+                    />
+                </>
+            )}
 
             {/* Extruded vertical display lid along back edge x in [-42, -37], y in [-32, 34], z in [12, 86] */}
             <IsoBlock
@@ -479,13 +505,41 @@ export function IsometricServer({
  * Extruded TPM 2.0 Secure Crypto-Processor Module
  * Designed as an isometric hardware layer with pins and extruded silicon package.
  */
-export function IsometricTpm({
-    active,
-    unlocked = false,
-}: {
-    active: boolean;
-    unlocked?: boolean;
-}) {
+function TpmCutaway() {
+    // The socket and traces sit below the rim of the open keyboard deck.
+    return (
+        <g className="iso-tpm-cutaway">
+            <g transform="translate(0 -11) matrix(.866 .5 -.866 .5 0 0)">
+                <rect x="-36" y="-27" width="72" height="55" rx="2" fill="#101a2a" stroke="#536683" />
+                <rect x="-33" y="-24" width="66" height="49" rx="1.5" fill="#193239" stroke="#416167" strokeWidth=".7" />
+                <g fill="none" stroke="#54848a" strokeWidth=".32">
+                    {[-1.2, -.4, .4, 1.2].map(offset => (
+                        <g key={offset}>
+                            <path d={`M-31 ${offset-6}h9l6 6h14M2 ${offset}h15l7 7h6`} />
+                            <path d={`M${offset} -2v-12l5 -5v-3M${offset} 2v13l-4 4v3`} />
+                        </g>
+                    ))}
+                </g>
+                {[-19, -13, -7].map(x => (
+                    <g key={x}>
+                        <rect x={x} y="13" width="3" height="1.6" fill="#869697" stroke="none" />
+                        <rect x={x + .65} y="13" width="1.7" height="1.6" fill="#424f56" stroke="none" />
+                    </g>
+                ))}
+                {[-29, 29].flatMap(x => [-20, 21].map(y =>
+                    <circle key={`${x},${y}`} cx={x} cy={y} r="1.3" fill="#101a2a" stroke="#92a3aa" strokeWidth=".6" />
+                ))}
+            </g>
+            <g transform="translate(0 -11) scale(.12)">
+                <IsometricTpm />
+            </g>
+            <path d="M3 -13L12 -22H20" fill="none" stroke="var(--accent)" strokeWidth=".55" />
+            <text x="30" y="-21" style={{ fontSize: 4, fill: 'var(--ink)' }}>TPM 2.0</text>
+        </g>
+    );
+}
+
+function IsometricTpm() {
     return (
         <g className="iso-tpm-chip">
             {/* Motherboard socket shadow */}
@@ -506,7 +560,7 @@ export function IsometricTpm({
                 x1={15}
                 y1={15}
                 z1={8}
-                topClass={active ? 'iso-touch-surface' : unlocked ? 'iso-verified-surface' : 'iso-top'}
+                topClass="iso-touch-surface"
                 leftClass="iso-front"
                 rightClass="iso-side"
             />
@@ -545,7 +599,7 @@ export function IsometricTpm({
                 <path
                     d="M-3 -1V-3a3 3 0 0 1 6 0v2M-4.5 -1H4.5V5H-4.5Z"
                     fill="none"
-                    stroke={unlocked ? 'var(--ok)' : active ? 'var(--accent)' : 'var(--flow)'}
+                    stroke="var(--accent)"
                     strokeWidth="1.4"
                 />
             </g>

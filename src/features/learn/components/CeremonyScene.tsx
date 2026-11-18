@@ -2,33 +2,14 @@ import {
     IsometricLaptop,
     IsometricServer,
     IsometricUsbKey,
-    IsometricTpm,
     IsometricHello,
     IsometricPhone,
     IsoPlinth,
 } from './IsometricDevices';
 import { useEffect, useId } from 'react';
+import { IsometricStage } from './IsometricStage';
 import type { Ceremony, Mode, Step } from '../data/types';
 import type { Translations } from '../data/content';
-
-const COS30 = 0.8660254;
-const SIN30 = 0.5;
-
-function iso(x: number, y: number, z = 0, ox = 0, oy = 0): [number, number] {
-    return [
-        Math.round((ox + (x - y) * COS30) * 100) / 100,
-        Math.round((oy + (x + y) * SIN30 - z) * 100) / 100,
-    ];
-}
-
-function isoPts(pts: Array<[number, number, number?]>, ox = 0, oy = 0): string {
-    return pts
-        .map(([x, y, z = 0]) => {
-            const [sx, sy] = iso(x, y, z, ox, oy);
-            return `${sx},${sy}`;
-        })
-        .join(' ');
-}
 
 declare global {
     interface Window {
@@ -114,11 +95,6 @@ function easeOutBack(x: number, overshoot = 1.45): number {
     return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
 }
 
-function easeOutCubic(x: number): number {
-    const t = clamp01(x);
-    return 1 - Math.pow(1 - t, 3);
-}
-
 function readPinnedTime(): number | null {
     if (typeof window === 'undefined') return null;
     const raw = new URLSearchParams(window.location.search).get('t');
@@ -132,7 +108,6 @@ function prefersReducedMotion(): boolean {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-const GRID_STEPS = [-180, -140, -100, -60, -20, 20, 60, 100, 140, 180];
 const MASTER_DURATION = 2.4;
 
 interface Props {
@@ -154,11 +129,9 @@ export function CeremonyScene({ T, mode, step, ceremony }: Props & { ceremony: C
     }, [ceremony, pinned]);
 
     // Staggered bottom-up build progress (physical Z order: ground grid -> base devices -> upper Z layers)
-    const gridProgress = easeOutCubic(clock / 0.32);
     const clientBuild = easeOutBack((clock - 0.08) / 0.42, 1.4);
     const rpBuild = easeOutBack((clock - 0.16) / 0.42, 1.4);
     const authBuild = easeOutBack((clock - 0.24) / 0.44, 1.45);
-    const upperLayerBuild = easeOutBack((clock - 0.34) / 0.44, 1.35);
 
     const clientOpacity = clamp01((clock - 0.05) / 0.22);
     const rpOpacity = clamp01((clock - 0.12) / 0.22);
@@ -180,19 +153,14 @@ export function CeremonyScene({ T, mode, step, ceremony }: Props & { ceremony: C
     const rpPos: [number, number] = [582, 114];
 
     // Authenticator positions on true 30° axes relative to Client (340, 254):
-    // - USB: down-right along +X iso axis at (482, 336) -> dx = +142, dy = +82 (142/82 = 1.7317 ≈ √3)
     // - Hello: biometric enclave up-left along -X iso axis at (156, 148) + TPM stacked along +Z above laptop
     // - Phone: down-right in front of laptop along +X iso axis at (480, 336) -> dx = +140, dy = +82 (140/82 = 1.707 ≈ √3)
     const usbInserted = ['inserted', 'blink', 'touch', 'signed', 'done'].includes(step.st);
-    const usbSlideOffset: [number, number] = usbInserted ? [0, 0] : [21, 12]; // Slides along exact +30° iso X-axis
-    const usbPos: [number, number] = [482 + usbSlideOffset[0], 336 + usbSlideOffset[1]];
     const helloPos: [number, number] = [156, 148];
     const phonePos: [number, number] = [480, 336];
 
-    // Windows Hello + TPM exploded Z-stack height
-    const tpmUnlocked = ['match', 'sign', 'done'].includes(step.st);
-    const tpmActive = ['prompt', 'scan', 'match', 'sign'].includes(step.st);
-    const tpmLiftZ = tpmActive || tpmUnlocked ? -46 : -30;
+    const helloVerified = ['match', 'sign', 'done'].includes(step.st);
+    const usingTpm = ceremony === 'hello' && step.who === 'auth' && step.st === 'sign';
 
     // Phone hybrid tunnel state
     const phoneTunnel = ceremony === 'phone' && ['ble', 'prompt', 'sign', 'return'].includes(step.st);
@@ -228,7 +196,7 @@ export function CeremonyScene({ T, mode, step, ceremony }: Props & { ceremony: C
                 client: [clientPos[0], clientPos[1] + 6],
                 auth:
                     ceremony === 'usb'
-                        ? [482, 336]
+                        ? [405, 271]
                         : ceremony === 'hello'
                           ? [helloPos[0], helloPos[1] - 10]
                           : [phonePos[0], phonePos[1]],
@@ -245,16 +213,12 @@ export function CeremonyScene({ T, mode, step, ceremony }: Props & { ceremony: C
 
     return (
         <svg
-            viewBox="30 0 740 415"
+            viewBox="30 0 740 500"
             className={`scene isometric-scene ${isPinned ? 'iso-pinned' : ''}`}
             role="img"
             aria-label={`${T.nodeRp}, ${T.nodeClient}, ${T[ceremony].auth}. ${step.t}`}
         >
             <defs>
-                <linearGradient id={`${id}-floor-glow`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#1e325c" stopOpacity="0.36" />
-                    <stop offset="100%" stopColor="#0b1120" stopOpacity="0.06" />
-                </linearGradient>
                 <marker
                     id={`${id}-arrow`}
                     viewBox="0 0 10 10"
@@ -268,45 +232,7 @@ export function CeremonyScene({ T, mode, step, ceremony }: Props & { ceremony: C
                 </marker>
             </defs>
 
-            <g className="iso-camera-rig">
-                {/* LAYER 0: True 30-degree Isometric Floor Plane & Grid (builds first) */}
-                <g className="iso-floor-layer" opacity={gridProgress}>
-                    <polygon
-                        points={isoPts(
-                            [
-                                [-210, -210, 0],
-                                [210, -210, 0],
-                                [210, 210, 0],
-                                [-210, 210, 0],
-                            ],
-                            400,
-                            210,
-                        )}
-                        fill={`url(#${id}-floor-glow)`}
-                        stroke="var(--line-2)"
-                        strokeWidth="1"
-                    />
-                    <g className="iso-grid-lines" stroke="var(--line)" strokeWidth="0.65" opacity="0.55">
-                        {GRID_STEPS.map(g => {
-                            const [x1, y1] = iso(-210, g, 0, 400, 210);
-                            const [x2, y2] = iso(210, g, 0, 400, 210);
-                            const [x3, y3] = iso(g, -210, 0, 400, 210);
-                            const [x4, y4] = iso(g, 210, 0, 400, 210);
-                            return (
-                                <g
-                                    key={g}
-                                    pathLength={1}
-                                    strokeDasharray={1}
-                                    strokeDashoffset={1 - gridProgress}
-                                >
-                                    <line x1={x1} y1={y1} x2={x2} y2={y2} />
-                                    <line x1={x3} y1={y3} x2={x4} y2={y4} />
-                                </g>
-                            );
-                        })}
-                    </g>
-                </g>
-
+            <IsometricStage focus={usingTpm ? 'tpm' : step.who === 'auth' ? ceremony : step.who} state={step.st} transfer={!!packet} pinned={pinned}>
                 {/* LAYER 1: Isometric Ground Conduits (strictly aligned to ±30° isometric axes) */}
                 <g className="iso-build-upper" opacity={upperOpacity}>
                     {/* HTTPS · WebAuthn conduit along -Y iso axis: Client (340, 254) -> Server (582, 114) */}
@@ -323,18 +249,7 @@ export function CeremonyScene({ T, mode, step, ceremony }: Props & { ceremony: C
 
                     {/* Ceremony-specific ground bus conduits */}
                     {ceremony === 'usb' && (
-                        <>
-                            <line
-                                x1={clientPos[0] + 36}
-                                y1={clientPos[1] + 21}
-                                x2={482}
-                                y2={336}
-                                className="iso-conduit"
-                            />
-                            <text x="536" y="298" className="iso-protocol">
-                                CTAP2 · USB HID
-                            </text>
-                        </>
+                        <text x="509" y="265" className="iso-protocol">CTAP2 · USB HID</text>
                     )}
 
                     {ceremony === 'hello' && (
@@ -400,7 +315,7 @@ export function CeremonyScene({ T, mode, step, ceremony }: Props & { ceremony: C
                         <g transform="translate(0 -8)">
                             <IsometricHello
                                 scanning={step.st === 'scan' || step.st === 'prompt'}
-                                verified={tpmUnlocked}
+                                verified={helloVerified}
                             />
                         </g>
                         <text x="0" y="60">
@@ -419,6 +334,7 @@ export function CeremonyScene({ T, mode, step, ceremony }: Props & { ceremony: C
                     opacity={clientOpacity}
                 >
                     <IsometricLaptop
+                        showTpm={usingTpm}
                         active={step.who === 'client'}
                         screen={
                             ceremony === 'phone' && ['qr', 'phone-in'].includes(step.st) ? (
@@ -432,39 +348,9 @@ export function CeremonyScene({ T, mode, step, ceremony }: Props & { ceremony: C
                         }
                     />
 
-                    {/* Exploded Z-Stack Layer for TPM 2.0 above Laptop Chassis in Windows Hello ceremony */}
-                    {ceremony === 'hello' && (
-                        <g
-                            className={`iso-tpm-stack ${step.who === 'auth' ? 'iso-active' : ''}`}
-                            opacity={upperOpacity}
-                        >
-                            {/* Vertical Z-axis riser from motherboard socket (12, 4) to floating TPM chip */}
-                            <line
-                                x1="12"
-                                y1="4"
-                                x2="12"
-                                y2={tpmLiftZ}
-                                stroke={tpmUnlocked ? 'var(--ok)' : 'var(--flow)'}
-                                strokeDasharray="3 3"
-                                strokeWidth="1.5"
-                            />
-                            <g transform={`translate(12 ${tpmLiftZ + (1 - upperLayerBuild) * 20})`}>
-                                <IsometricTpm
-                                    active={step.st === 'sign' || step.st === 'match'}
-                                    unlocked={tpmUnlocked}
-                                />
-                            </g>
-                            {/* Isometric callout line along front-right (+X) to TPM 2.0 label (clear of HTTPS conduit) */}
-                            <path
-                                d={`M28 ${tpmLiftZ + 4}L82 ${tpmLiftZ + 35}H116`}
-                                fill="none"
-                                stroke="var(--muted)"
-                                strokeDasharray="3 3"
-                            />
-                            <text x="150" y={tpmLiftZ + 39}>
-                                TPM 2.0
-                            </text>
-                        </g>
+                    {ceremony === 'usb' && (
+                        <IsometricUsbKey touching={step.st === 'touch'} blinking={step.st === 'blink'}
+                            signed={step.st === 'signed' || step.st === 'done'} />
                     )}
 
                     <text x="-20" y="68">
@@ -527,16 +413,7 @@ export function CeremonyScene({ T, mode, step, ceremony }: Props & { ceremony: C
                                 />
                                 {/* Elevated isometric relay node on the tunnel bridge (388, 127.25) */}
                                 <polygon
-                                    points={isoPts(
-                                        [
-                                            [-10, -10, 0],
-                                            [10, -10, 0],
-                                            [10, 10, 0],
-                                            [-10, 10, 0],
-                                        ],
-                                        388,
-                                        127.25,
-                                    )}
+                                    points="388,117.25 405.32,127.25 388,137.25 370.68,127.25"
                                     className="iso-top"
                                     stroke="var(--flow)"
                                 />
@@ -560,23 +437,12 @@ export function CeremonyScene({ T, mode, step, ceremony }: Props & { ceremony: C
                 )}
 
                 {ceremony === 'usb' && (
-                    <g
-                        className={`iso-device ${step.who === 'auth' ? 'iso-active' : ''}`}
-                        transform={`translate(${usbPos[0]} ${usbPos[1] + authLift + (1 - authBuild) * 42})`}
-                        opacity={authOpacity}
-                    >
-                        <IsoPlinth w={84} d={54} h={5} active={step.who === 'auth'} />
-                        <g transform="translate(0 -9) scale(.92)">
-                            <IsometricUsbKey
-                                touching={step.st === 'touch'}
-                                blinking={step.st === 'blink'}
-                                signed={step.st === 'signed' || step.st === 'done'}
-                            />
-                        </g>
-                        <text x="18" y="46">
+                    <g opacity={authOpacity} transform="translate(486 308)">
+                        <path d={usbInserted ? 'M-65 -28L12 17V33' : 'M12 20V33'} fill="none" stroke="var(--muted)" />
+                        <text x="16" y="52">
                             {T.usb.auth}
                         </text>
-                        <text x="18" y="64" className="iso-sub">
+                        <text x="16" y="70" className="iso-sub">
                             {step.st === 'blink'
                                 ? T.keyHint
                                 : step.st === 'touch'
@@ -589,11 +455,11 @@ export function CeremonyScene({ T, mode, step, ceremony }: Props & { ceremony: C
                         </text>
                     </g>
                 )}
-            </g>
+            </IsometricStage>
 
             {/* Bottom status readout bar */}
-            <text x="400" y="400" className="iso-message">
-                {packet?.label ?? step.message ?? step.t}
+            <text x="400" y="488" className="iso-message">
+                {usingTpm ? step.t : packet?.label ?? step.message ?? step.t}
             </text>
         </svg>
     );
