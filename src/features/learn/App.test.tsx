@@ -95,3 +95,19 @@ test('syncs ceremony, mode and step query parameters as the user navigates', () 
   fireEvent.click(screen.getByRole('radio', { name: /Registration/i }));
   expect(window.location.search).toBe('');
 });
+
+test('resumes the remaining step time after pausing and switching views', () => {
+  vi.useFakeTimers();
+  render(<Learn />);
+  const click = (label: string) => fireEvent.click(screen.getByText(label));
+  click('Play');
+  act(() => { vi.advanceTimersByTime(1100); });
+  click('Pause');
+  click('Sequence');
+  act(() => { vi.advanceTimersByTime(5000); });
+  click('Play');
+  act(() => { vi.advanceTimersByTime(1699); });
+  expect(screen.getByRole('status')).toHaveTextContent('1 / 8');
+  act(() => { vi.advanceTimersByTime(1); });
+  expect(screen.getByRole('status')).toHaveTextContent('2 / 8');
+});

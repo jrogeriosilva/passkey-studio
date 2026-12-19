@@ -1,5 +1,5 @@
 import { appPath } from '../../navigation';
-import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import { CONTENT as T } from './data/content';
 import type { Ceremony, Mode } from './data/types';
@@ -43,7 +43,7 @@ export default function App() {
             if (nextMode === 'register' || nextMode === 'login') setMode(nextMode);
             const step = Number(params.get('step'));
             if (params.has('step')) setIndex(Number.isInteger(step) && step > 0 ? step - 1 : 0);
-            setPlaying(false);
+            setPlayback('manual');
         };
         readLocation();
         window.addEventListener('studio:location', readLocation);
@@ -51,7 +51,26 @@ export default function App() {
     }, []);
     const dialogRef = useRef<HTMLDialogElement>(null);
     const [view, setView] = useState<'world' | 'sequence'>('world');
-    const [playing, setPlaying] = useState(false);
+    const [playback, setPlayback] = useState<'manual' | 'playing' | 'paused'>('manual');
+    const playing = playback === 'playing';
+    const elapsed = useRef(0);
+    const stage = useRef<HTMLElement>(null);
+    const automatic = playback !== 'manual';
+
+    // A newly mounted view joins the current exchange, including while paused.
+    const syncMotion = useCallback((root: HTMLElement | null) => {
+        if (!automatic || !root?.getAnimations) return;
+        const frame = requestAnimationFrame(() => {
+            const time = stage.current?.querySelector('.progress-timer')?.getAnimations()[0]?.currentTime ?? 0;
+            for (const animation of root.getAnimations({ subtree: true })) {
+                if (animation instanceof CSSAnimation && animation.animationName !== 'stepElapsed') {
+                    animation.currentTime = time;
+                }
+            }
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [automatic]);
+    useLayoutEffect(() => syncMotion(stage.current), [syncMotion, view, playback]);
     const definition = useMemo(() => createCeremonies(T)[ceremony], [ceremony]);
     const steps = useMemo(() => definition.steps(mode), [definition, mode]);
     const index = Math.min(position, steps.length - 1);
@@ -61,26 +80,44 @@ export default function App() {
     const stepDuration = step.dur ?? 2800;
 
     const go = useCallback((next: number) => {
-        setPlaying(false);
+        setPlayback('manual');
         setIndex(Math.max(0, Math.min(steps.length - 1, next)));
     }, [steps.length]);
 
     const togglePlayback = useCallback(() => {
         if (index === steps.length - 1)
             setIndex(0);
-        setPlaying(value => !value);
+        setPlayback(value => value === 'playing' ? 'paused' : 'playing');
     }, [index, steps.length]);
 
     useEffect(() => {
-        if (!playing)
+        elapsed.current = 0;
+    }, [step]);
+
+    useEffect(() => {
+        if (!playing) {
+            if (playback === 'manual') elapsed.current = 0;
             return;
+        }
+        const started = performance.now();
         const timer = window.setTimeout(() => {
             setIndex(current => Math.min(current + 1, steps.length - 1));
             if (index >= steps.length - 2)
-                setPlaying(false);
-        }, stepDuration);
-        return () => window.clearTimeout(timer);
-    }, [playing, index, stepDuration, steps.length]);
+                setPlayback('manual');
+        }, stepDuration - elapsed.current);
+        return () => {
+            window.clearTimeout(timer);
+            elapsed.current += performance.now() - started;
+        };
+    }, [playing, playback, index, stepDuration, steps.length]);
+
+    useEffect(() => {
+        const pauseWhenHidden = () => {
+            if (document.hidden) setPlayback(value => value === 'playing' ? 'paused' : value);
+        };
+        document.addEventListener('visibilitychange', pauseWhenHidden);
+        return () => document.removeEventListener('visibilitychange', pauseWhenHidden);
+    }, []);
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -126,7 +163,7 @@ export default function App() {
         return () => document.removeEventListener('keydown', onKey);
     }, [index, go, togglePlayback]);
 
-    return <div lang={T.htmlLang}>
+    return <div lang={T.htmlLang} data-playback={playback}>
     <div className="wrap" id="top">
 
 
@@ -138,18 +175,18 @@ export default function App() {
     </header>
     <div className="selector">
       <div className="tabs" role="radiogroup" onKeyDown={onChoiceKey} aria-label={T.ariaAuth}>
-        {authenticators.map(([id, title, subtitle]) => <button key={id} className="tab" role="radio" tabIndex={ceremony === id ? 0 : -1} aria-checked={ceremony === id} onClick={() => { setPlaying(false); const next = createCeremonies(T)[id].steps(mode); setIndex(Math.round(safeIndex / Math.max(1, steps.length - 1) * (next.length - 1))); setCeremony(id); }}>
+        {authenticators.map(([id, title, subtitle]) => <button key={id} className="tab" role="radio" tabIndex={ceremony === id ? 0 : -1} aria-checked={ceremony === id} onClick={() => { setPlayback('manual'); const next = createCeremonies(T)[id].steps(mode); setIndex(Math.round(safeIndex / Math.max(1, steps.length - 1) * (next.length - 1))); setCeremony(id); }}>
           <AuthenticatorIcon ceremony={id}/>
           <span><span>{T[title]}</span><span className="tab-sub">{T[subtitle]}</span></span>
         </button>)}
       </div>
       <div className="seg" role="radiogroup" onKeyDown={onChoiceKey} aria-label={T.ariaMode}>
-        {(['register', 'login'] as const).map(value => <button key={value} role="radio" tabIndex={mode === value ? 0 : -1} aria-checked={mode === value} onClick={() => { setPlaying(false); const next = definition.steps(value); setIndex(Math.round(safeIndex / Math.max(1, steps.length - 1) * (next.length - 1))); setMode(value); }}>{value === 'login' ? T.modeLogin : T.modeRegister}</button>)}
+        {(['register', 'login'] as const).map(value => <button key={value} role="radio" tabIndex={mode === value ? 0 : -1} aria-checked={mode === value} onClick={() => { setPlayback('manual'); const next = definition.steps(value); setIndex(Math.round(safeIndex / Math.max(1, steps.length - 1) * (next.length - 1))); setMode(value); }}>{value === 'login' ? T.modeLogin : T.modeRegister}</button>)}
       </div>
     </div>
     <main className="main" style={{ '--step-dur': `${stepDuration}ms` } as CSSProperties}>
       <div className="visual-column">
-      <section className={`stage ${playing ? 'is-playing' : ''}`} aria-label={T.ariaStage}>
+      <section ref={stage} className="stage" aria-label={T.ariaStage}>
         <div className="controls" aria-label="Playback: arrows to navigate, space to play">
           <button className="btn" onClick={() => go(0)}>{T.reset}</button>
           <button className="btn" disabled={index === 0} aria-keyshortcuts="ArrowLeft" onClick={() => go(safeIndex - 1)}>{T.prev}</button>
@@ -160,7 +197,7 @@ export default function App() {
           <button className="btn" disabled={index === steps.length - 1} aria-keyshortcuts="ArrowRight" onClick={() => go(safeIndex + 1)}>{T.next}</button>
           <div className="progress" aria-hidden="true">
             <i className="progress-fill" style={{ transform: `scaleX(${(index + 1) / steps.length})` }}/>
-            {playing && <b key={`play-${ceremony}-${mode}-${index}`} className="progress-timer"/>}
+            {playback !== 'manual' && <b style={{ left: `${100 * index / steps.length}%`, width: `${100 / steps.length}%` }} key={`play-${ceremony}-${mode}-${index}`} className="progress-timer"/>}
           </div>
           <span className="counter" role="status">{index + 1} / {steps.length}</span>
         </div>
@@ -175,13 +212,13 @@ export default function App() {
             ) : (
               <span className="shortcuts-hint kbd-only">← → · Space: play/pause</span>
             )}
-            {view === 'world' && <button type="button" className="scene-zoom" onClick={() => dialogRef.current?.showModal()}>Enlarge scene</button>}
+            {view === 'world' && <button type="button" className="scene-zoom" onClick={() => { dialogRef.current?.showModal(); syncMotion(dialogRef.current); }}>Enlarge scene</button>}
           </p>
         </div>
-        {view === 'sequence' ? <SequenceDiagram steps={steps} index={safeIndex} onSelect={go} playing={playing} name={M.auth} /> : <>
+        {view === 'sequence' ? <SequenceDiagram steps={steps} index={safeIndex} onSelect={go} name={M.auth} /> : <>
         <div className="scene-box">
-          <div key={ceremony} className="scene-stage">
-            <CeremonyScene ceremony={ceremony} T={T} mode={mode} step={step}/>
+          <div key={`${ceremony}-${mode}`} className="scene-stage">
+            <CeremonyScene paused={playback === 'paused'} ceremony={ceremony} T={T} mode={mode} step={step}/>
           </div>
           <div className="note">{M.note}</div>
         </div>
@@ -227,7 +264,7 @@ export default function App() {
     <EducationalContent T={T}/>
     <dialog ref={dialogRef} aria-label="Enlarged scene" className="scene-dialog">
       <button className="btn" onClick={() => dialogRef.current?.close()}>Close</button>
-      <div className="scene-zoom-scroll"><div><CeremonyScene ceremony={ceremony} T={T} mode={mode} step={step}/></div></div>
+      <div className="scene-zoom-scroll"><div><CeremonyScene paused={playback === 'paused'} ceremony={ceremony} T={T} mode={mode} step={step}/></div></div>
     </dialog>
   </div></div>;
 }

@@ -13,7 +13,7 @@ import {
   Scene,
   Vector3,
 } from 'three';
-import { SVGObject, SVGRenderer } from 'three/addons/renderers/SVGRenderer.js';
+import { SVGRenderer } from 'three/addons/renderers/SVGRenderer.js';
 
 const width = 740,
   height = 476;
@@ -26,9 +26,9 @@ const extent = 210 * scale;
 const shots = {
   client: [344, 192, 1.07],
   rp: [562, 116, 1.1],
-  usb: [402, 266, 1.13],
+  usb: [395, 263, 1.13],
   hello: [198, 145, 1.1],
-  tpm: [340, 238, 4],
+  tpm: [340, 238, 3.4],
   phone: [468, 279, 1.12],
 } as const;
 
@@ -89,13 +89,13 @@ function createStage(host: SVGGElement, artwork: SVGGElement) {
   contour.renderOrder = 2;
   scene.add(contour);
 
-  // SVGObject supplies the camera-projected anchor. Its child uses the same
-  // magnification as the ground mesh so the illustrated feet stay registered.
-  const anchor = document.createElementNS(svgNS, 'g');
-  anchor.appendChild(artwork);
-  const devices = new SVGObject(anchor);
-  devices.renderOrder = 3;
-  scene.add(devices);
+  // SVGRenderer rebuilds its children every frame. Keep the animated devices
+  // in a stable sibling viewport so a camera move cannot restart CSS timelines.
+  const overlay = document.createElementNS(svgNS, 'svg');
+  overlay.setAttribute('x', '30');
+  overlay.classList.add('iso-three-stage');
+  overlay.appendChild(artwork);
+  host.appendChild(overlay);
   let pose = { x: 400, y: 210, zoom: 0.94 };
   function draw() {
     camera.position
@@ -105,7 +105,8 @@ function createStage(host: SVGGElement, artwork: SVGGElement) {
     camera.zoom = pose.zoom;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    artwork.setAttribute('transform', `scale(${pose.zoom}) translate(-400 -210)`);
+    artwork.setAttribute('transform',
+      `translate(${width / 2} ${height / 2}) scale(${pose.zoom}) translate(${-pose.x} ${-pose.y})`);
     renderer.render(scene, camera);
     svg.style.backgroundColor = 'transparent';
   }
@@ -114,8 +115,12 @@ function createStage(host: SVGGElement, artwork: SVGGElement) {
   let usbGap = 108; // Distance along the laptop's local +X axis.
   let frame = 0;
   let shot: Shot | undefined;
+  let pausedAt: number | null = null;
+  let started = 0;
+  let resume: (() => void) | undefined;
   function move() {
     cancelAnimationFrame(frame);
+    resume = undefined;
     if (!shot) return;
     const [x, y, zoom] = shots[shot.focus];
     const slides = artwork.querySelectorAll<SVGGElement>('.iso-usb-slide');
@@ -126,12 +131,12 @@ function createStage(host: SVGGElement, artwork: SVGGElement) {
       const translation = `translate(${gap * Math.sqrt(3) / 2} ${gap / 2})`;
       slides.forEach(part => part.setAttribute('transform', translation));
     }
-    const amount = !insert && shot.transfer ? 0.16 : 0.3;
+    const amount = shot.transfer ? 0 : 0.16;
     const insideLaptop = shot.focus === 'tpm';
     const target = insideLaptop ? { x, y, zoom } : {
       x: 400 + (x - 400) * amount,
-      y: 210 + (y - 210) * 0.1,
-      zoom: !insert && shot.transfer ? 1.015 : zoom,
+      y: 210 + (y - 210) * amount,
+      zoom: shot.transfer ? 1.035 : zoom,
     };
     contour.visible = false;
     if (media?.matches || shot.pinned !== null) {
@@ -142,7 +147,7 @@ function createStage(host: SVGGElement, artwork: SVGGElement) {
       draw();
       return;
     }
-    if (!host.getClientRects().length || host.closest('dialog:not([open])')) {
+    if (pausedAt !== null || !host.getClientRects().length || host.closest('dialog:not([open])')) {
       placeKey(targetGap);
       pose = target;
       draw();
@@ -151,7 +156,7 @@ function createStage(host: SVGGElement, artwork: SVGGElement) {
     const feet = {
       rp: [582, 114],
       client: [340, 254],
-      usb: [402, 271],
+      usb: [395, 265],
       hello: [156, 148],
       tpm: [340, 243],
       phone: [480, 336],
@@ -159,31 +164,45 @@ function createStage(host: SVGGElement, artwork: SVGGElement) {
     const horizontal = (feet[0] - 400) / Math.sqrt(2);
     const depth = (feet[1] - 210) * scale;
     contour.position.set(depth + horizontal, 0.1, depth - horizontal);
-    const radius = shot.focus === 'client' ? 88 : 53;
+    const radius = shot.focus === 'client' ? 88 : shot.focus === 'usb' ? 25 : 53;
     const touching = shot.state === 'touch' || shot.state === 'blink';
     contour.material.color.setHex(touching ? 0xf1bd55 : 0x84b0ff);
     const start = pose;
     const initialGap = usbGap;
-    const started = performance.now();
+    started = performance.now();
+    const duration = insideLaptop || start.zoom > 2 ? 840 : insert ? 640 : 480;
     function animate(now: number) {
-      const t = Math.min(1, Math.max(0, (now - started) / 1000));
+      const t = Math.min(1, Math.max(0, (now - started) / duration));
       const f = t * t * (3 - 2 * t);
+      const magnification = start.zoom * (target.zoom / start.zoom) ** f;
       placeKey(initialGap + (targetGap - initialGap) * f);
       pose = {
         x: start.x + (target.x - start.x) * f,
         y: start.y + (target.y - start.y) * f,
-        zoom: start.zoom + (target.zoom - start.zoom) * f,
+        zoom: magnification,
       };
-      contour.visible = !insideLaptop && t < 1;
+      contour.visible = !insideLaptop && !shot?.transfer && t < 1;
       contour.scale.setScalar(radius * (0.85 + 0.55 * f));
       contour.material.opacity = 0.75 * (1 - t);
       draw();
-      if (t < 1) frame = requestAnimationFrame(animate);
+      resume = t < 1 ? () => { frame = requestAnimationFrame(animate); } : undefined;
+      if (pausedAt === null) resume?.();
+      else pausedAt = now;
     }
     animate(started);
   }
   media?.addEventListener('change', move);
   return {
+    setPaused(paused: boolean) {
+      if (paused && pausedAt === null) {
+        cancelAnimationFrame(frame);
+        pausedAt = performance.now();
+      } else if (!paused && pausedAt !== null) {
+        started += performance.now() - pausedAt;
+        pausedAt = null;
+        resume?.();
+      }
+    },
     setShot(next: Shot) {
       shot = next;
       move();
@@ -197,12 +216,13 @@ function createStage(host: SVGGElement, artwork: SVGGElement) {
       grid.material.dispose();
       plate.geometry.dispose();
       plate.material.dispose();
+      overlay.remove();
       svg.remove();
     },
   };
 }
 
-export function IsometricStage({ focus, state, transfer, pinned, children }: Shot & { children: ReactNode }) {
+export function IsometricStage({ focus, state, transfer, pinned, paused, children }: Shot & { paused: boolean; children: ReactNode }) {
   const host = useRef<SVGGElement>(null);
   const stage = useRef<ReturnType<typeof createStage> | null>(null);
   const [artwork] = useState(() => document.createElementNS(svgNS, 'g'));
@@ -213,6 +233,9 @@ export function IsometricStage({ focus, state, transfer, pinned, children }: Sho
       stage.current = null;
     };
   }, [artwork]);
+  useLayoutEffect(() => {
+    stage.current?.setPaused(paused);
+  }, [paused]);
   useLayoutEffect(() => {
     stage.current?.setShot({ focus, state, transfer, pinned });
   }, [focus, state, transfer, pinned]);
