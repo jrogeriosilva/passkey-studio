@@ -151,7 +151,7 @@ export function IsometricUsbKey({
     const dir = flipped ? -1 : 1;
     const clip = useId();
     // Seat the shoulder (x = -16) flush against the socket on the x = 42 face.
-    const size = .8;
+    const size = .42;
     const socketY = -12;
     const [cx, cy] = iso(42 + 16 * size, socketY, 8.5 - 3 * size);
     const lip = iso(42, socketY, 8.5 + 2 * size);
@@ -326,10 +326,10 @@ export function IsometricLaptop({
             {/* USB-C / USB-A ports on the right side face (x = 42) */}
             <polygon
                 points={isoPts([
-                    [42.2, -20, 11],
-                    [42.2, -4, 11],
-                    [42.2, -4, 6],
-                    [42.2, -20, 6],
+                    [42.2, -16.5, 10],
+                    [42.2, -7.5, 10],
+                    [42.2, -7.5, 7],
+                    [42.2, -16.5, 7],
                 ])}
                 className="iso-detail"
             />
@@ -530,11 +530,11 @@ function TpmCutaway() {
                     <circle key={`${x},${y}`} cx={x} cy={y} r="1.3" fill="#101a2a" stroke="#92a3aa" strokeWidth=".6" />
                 ))}
             </g>
-            <g transform="translate(0 -11) scale(.12)">
+            <g transform="translate(0 -11) scale(.32)">
                 <IsometricTpm />
             </g>
-            <path d="M3 -13L12 -22H20" fill="none" stroke="var(--accent)" strokeWidth=".55" />
-            <text x="30" y="-21" style={{ fontSize: 4, fill: 'var(--ink)' }}>TPM 2.0</text>
+            <path d="M6 -15L12 -22H20" fill="none" stroke="var(--accent)" strokeWidth=".55" />
+            <text x="34" y="-21" style={{ fontSize: 5, fill: 'var(--ink)' }}>TPM 2.0</text>
         </g>
     );
 }
@@ -704,7 +704,7 @@ export function IsometricPhone({
                         <line x1="11" y1="41" x2="35" y2="41" className="iso-scan-beam-phone" />
                     </g>
                 ) : state === 'ok' ? (
-                    <g fill="none" stroke="var(--ok)">
+                    <g className="iso-verified-check" fill="none" stroke="var(--ok)">
                         <circle cx="23" cy="41" r="12.5" fill="var(--ok-soft)" strokeWidth="1.8" />
                         <path d="M16.5 41L21 45.5L30 35.5" strokeWidth="2.4" />
                     </g>

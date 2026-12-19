@@ -3,18 +3,18 @@ import type { Step, Actor } from '../data/types';
 
 const actors: Actor[] = ['rp', 'client', 'auth'];
 
-export function SequenceDiagram({ steps, index, onSelect, playing, name }: {
+export function SequenceDiagram({ steps, index, onSelect, name }: {
   steps: Step[]; index: number; onSelect: (index: number) => void;
-  playing: boolean; name: string;
+  name: string;
 }) {
   const labels = ['Relying party', 'Browser', name];
-  return <section className={`sequence-diagram ${playing ? 'is-playing' : ''}`} aria-label="Interactive ceremony sequence">
+  return <section className="sequence-diagram" aria-label="Interactive ceremony sequence">
     <div className="sequence-workspace"><div className="sequence-canvas"><div className="sequence-actors">{labels.map(label => <strong key={label}>{label}</strong>)}</div>
     <div className="sequence-timeline"><div className="sequence-lifelines" aria-hidden="true"><i /><i /><i /></div><ol className="sequence-messages">
       {steps.slice(0, index + 1).map((step, i) => {
         const from = actors.indexOf(step.pkt?.from ?? step.who);
         const to = actors.indexOf(step.pkt?.to ?? step.who);
-        return <li key={i}>
+        return <li key={i} data-insert={step.st === 'inserted'}>
           <button type="button" aria-current={i === index ? 'step' : undefined}
             aria-label={`Step ${i + 1}: ${step.t}`}
             style={{ '--start': `${16.67 + Math.min(from, to) * 33.33}%`, '--span': `${Math.abs(from - to) * 33.33}%`, '--actor': `${16.67 + from * 33.33}%` } as CSSProperties}
