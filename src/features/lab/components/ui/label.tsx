@@ -9,7 +9,7 @@ function Label({ className, required, children, ...props }: LabelProps) {
   return (
     <label
       className={cn(
-        'inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]',
+        'inline-flex items-center gap-1 text-sm font-medium text-foreground',
         className,
       )}
       {...props}

@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react'
-import { ChevronRight, Cpu, Database, Trash2, Usb } from 'lucide-react'
+import { ChevronRight, Trash2 } from 'lucide-react'
 import { publicCredential, getCredentials, deleteCredential, clearAllCredentials, type StoredCredential } from '../utils/localStorage'
 import { Button } from './ui/button'
-import { Badge } from './ui/badge'
 import { CopyButton } from './ui/copy-button'
 import { EmptyState } from './ui/empty-state'
 import JsonDisplay from './JsonDisplay'
@@ -15,7 +14,6 @@ interface Props {
 function CredentialRow({ credential, onDelete }: { credential: StoredCredential; onDelete: () => void }) {
   const [expanded, setExpanded] = useState(false)
   const isSimulated = credential.type === 'simulated'
-  const Icon = isSimulated ? Cpu : Usb
   const hasPublicKey = Boolean(credential.publicKeyJWK)
 
   const meta: [string, string | undefined][] = [
@@ -26,45 +24,13 @@ function CredentialRow({ credential, onDelete }: { credential: StoredCredential;
   ]
 
   return (
-    <article
-      className="border-b border-[var(--border)] transition-colors hover:border-[oklch(1_0_0/16%)]"
-    >
-      <div className="flex items-start gap-3 px-4 py-3">
-        <span
-          className={cn(
-            'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
-            isSimulated
-              ? 'bg-[var(--warning)]/12 text-[var(--warning)]'
-              : 'bg-[var(--brand)]/12 text-[var(--brand)]',
-          )}
-        >
-          <Icon size={16} />
-        </span>
-
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span
-              className="max-w-full truncate font-mono text-[13px] font-medium"
-              title={credential.id}
-            >
-              {credential.id}
-            </span>
-            <Badge variant="secondary" className="font-mono">{credential.algorithm}</Badge>
-            <Badge variant={isSimulated ? 'warning' : 'brand'}>{isSimulated ? 'Simulated' : 'WebAuthn'}</Badge>
-          </div>
-
-          <dl className="mt-2.5 grid grid-cols-1 gap-x-6 gap-y-2 text-xs sm:grid-cols-2 lg:grid-cols-4">
-            {meta.filter(([, v]) => v).map(([k, v]) => (
-              <div key={k} className="min-w-0">
-                <dt className="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-                  {k}
-                </dt>
-                <dd className="truncate font-mono text-[var(--foreground)]/85" title={v}>
-                  {v}
-                </dd>
-              </div>
-            ))}
-          </dl>
+    <article className="border-b border-border">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-4 py-4">
+        <div className="min-w-0">
+          <p className="break-all font-mono text-sm">{credential.id}</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {isSimulated ? 'Simulated' : 'WebAuthn'} · {credential.algorithm}
+          </p>
         </div>
 
         <div className="flex shrink-0 items-center gap-0.5">
@@ -84,6 +50,14 @@ function CredentialRow({ credential, onDelete }: { credential: StoredCredential;
             <Trash2 size={14} />
           </Button>
         </div>
+        <dl className="col-span-full grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          {meta.filter(([, value]) => value).map(([label, value]) => (
+            <div key={label} className="min-w-0">
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="font-mono text-[13px] [overflow-wrap:anywhere]">{value}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
 
       {hasPublicKey && (
@@ -91,7 +65,7 @@ function CredentialRow({ credential, onDelete }: { credential: StoredCredential;
           <button
             onClick={() => setExpanded(e => !e)}
             aria-expanded={expanded}
-            className="flex w-full items-center gap-1.5 px-4 py-2 text-xs font-medium text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)]"
+            className="flex w-full items-center gap-1.5 py-2 text-sm font-medium text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)]"
           >
             <ChevronRight
               size={13}
@@ -136,7 +110,6 @@ export default function CredentialManager({ refreshKey }: Props) {
   if (credentials.length === 0) {
     return (
       <EmptyState
-        icon={<Database size={18} />}
         title="No local credential records"
         description="Create a credential in the Create credential tab to view its metadata and public key."
       />
@@ -146,7 +119,7 @@ export default function CredentialManager({ refreshKey }: Props) {
   return (
     <div className="flex flex-col gap-3">
       {error && <p role="alert">{error}</p>}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs text-[var(--muted-foreground)]">
           <span className="font-semibold text-[var(--foreground)]">{credentials.length}</span>
           {' '}{credentials.length === 1 ? 'local credential record' : 'local credential records'}

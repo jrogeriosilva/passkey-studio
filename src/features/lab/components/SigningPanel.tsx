@@ -111,12 +111,14 @@ export default function SigningPanel({ mode, refreshKey, onAssertionGenerated }:
 
   return (
     <div className="flex flex-col gap-5" onKeyDown={event => { if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') { event.preventDefault(); if (!loading) void handleSign() } }}>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="ghost" onClick={() => setJsonInput(JSON.stringify(DEFAULT_JSON, null, 2))}>Restore sample</Button>
-        <Button variant="ghost" onClick={() => { try { const value = JSON.parse(jsonInput); value.challenge = base64url.encode(crypto.getRandomValues(new Uint8Array(32))); setJsonInput(JSON.stringify(value, null, 2)) } catch { setError('Fix the JSON before generating a challenge.') } }}>New challenge</Button>
-      </div>
       <Field
         label="Authentication options (JSON)"
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Button variant="ghost" onClick={() => setJsonInput(JSON.stringify(DEFAULT_JSON, null, 2))}>Restore sample</Button>
+            <Button variant="ghost" onClick={() => { try { const value = JSON.parse(jsonInput); value.challenge = base64url.encode(crypto.getRandomValues(new Uint8Array(32))); setJsonInput(JSON.stringify(value, null, 2)) } catch { setError('Fix the JSON before generating a challenge.') } }}>New challenge</Button>
+          </div>
+        }
         hint={
           <>
             JSON representation of <InlineCode>PublicKeyCredentialRequestOptions</InlineCode>.

@@ -10,7 +10,6 @@ type DetectedType = PayloadType | "publicKeyCredential"
 import { getSamplePayloads } from "@/inspector/data/sample-payloads"
 import type { FormatResult } from "@/inspector/lib/format-detection"
 import Base64Converter from "@/inspector/components/Base64Converter"
-import { cn } from "../../lib/utils"
 
 const tools = [
   { id: "webauthn", label: "WebAuthn" },
@@ -59,51 +58,46 @@ function App({ incomingInput }: { incomingInput?: { value: string; key: number }
   }, [rawInput, formatResult])
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
-
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6">
-
-        <HeroIntro />
-        <div role="tablist" aria-label="Inspection tools" className="mb-5 flex w-fit gap-1 rounded-xl border border-border bg-card p-1">
-          {tools.map((tool, index) => (
-            <button
-              key={tool.id}
-              id={`inspect-tab-${tool.id}`}
-              role="tab"
-              aria-selected={activeTool === tool.id}
-              aria-controls={`inspect-panel-${tool.id}`}
-              tabIndex={activeTool === tool.id ? 0 : -1}
-              onClick={() => setActiveTool(tool.id)}
-              onKeyDown={event => {
-                const next = event.key === "ArrowRight" ? (index + 1) % tools.length
-                  : event.key === "ArrowLeft" ? (index + tools.length - 1) % tools.length
-                  : event.key === "Home" ? 0 : event.key === "End" ? tools.length - 1 : -1
-                if (next < 0) return
-                event.preventDefault()
-                setActiveTool(tools[next].id)
-                document.getElementById(`inspect-tab-${tools[next].id}`)?.focus()
-              }}
-              className={cn("min-h-11 rounded-lg px-4 py-2 text-sm font-medium transition-colors", activeTool === tool.id ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-muted/50 hover:text-foreground")}
-            >{tool.label}</button>
-          ))}
+    <main className="studio-workspace">
+      <HeroIntro />
+      <div role="tablist" aria-label="Inspection tools" className="studio-tabs">
+        {tools.map((tool, index) => (
+          <button
+            key={tool.id}
+            id={`inspect-tab-${tool.id}`}
+            role="tab"
+            aria-selected={activeTool === tool.id}
+            aria-controls={`inspect-panel-${tool.id}`}
+            tabIndex={activeTool === tool.id ? 0 : -1}
+            onClick={() => setActiveTool(tool.id)}
+            onKeyDown={event => {
+              const next = event.key === "ArrowRight" ? (index + 1) % tools.length
+                : event.key === "ArrowLeft" ? (index + tools.length - 1) % tools.length
+                : event.key === "Home" ? 0 : event.key === "End" ? tools.length - 1 : -1
+              if (next < 0) return
+              event.preventDefault()
+              setActiveTool(tools[next].id)
+              document.getElementById(`inspect-tab-${tools[next].id}`)?.focus()
+            }}
+          >{tool.label}</button>
+        ))}
+      </div>
+      <div id="inspect-panel-webauthn" role="tabpanel" aria-labelledby="inspect-tab-webauthn" hidden={activeTool !== "webauthn"}>
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <PayloadInput incomingInput={incoming}
+            onFormatResult={setFormatResult}
+            onRawInput={setRawInput}
+          />
+          <OutputArea
+            decodeResult={decodeResult}
+            detectedType={detectedType}
+          />
         </div>
-        <div id="inspect-panel-webauthn" role="tabpanel" aria-labelledby="inspect-tab-webauthn" hidden={activeTool !== "webauthn"}>
-          <div className="grid items-start gap-4 xl:grid-cols-2">
-            <PayloadInput incomingInput={incoming}
-              onFormatResult={setFormatResult}
-              onRawInput={setRawInput}
-            />
-            <OutputArea
-              decodeResult={decodeResult}
-              detectedType={detectedType}
-            />
-          </div>
-        </div>
-        <div id="inspect-panel-base64url" role="tabpanel" aria-labelledby="inspect-tab-base64url" hidden={activeTool !== "base64url"}>
-          <Base64Converter />
-        </div>
-      </main>
-    </div>
+      </div>
+      <div id="inspect-panel-base64url" role="tabpanel" aria-labelledby="inspect-tab-base64url" hidden={activeTool !== "base64url"}>
+        <Base64Converter />
+      </div>
+    </main>
   )
 }
 
