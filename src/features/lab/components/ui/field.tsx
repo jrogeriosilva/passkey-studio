@@ -15,13 +15,13 @@ interface FieldProps extends React.HTMLAttributes<HTMLDivElement> {
 function Field({ label, htmlFor, required, hint, action, className, children, ...props }: FieldProps) {
   return (
     <div className={cn('flex flex-col gap-2', className)} {...props}>
-      <div className="flex min-h-[28px] items-center justify-between gap-3">
+      <div className="flex min-h-7 flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <Label htmlFor={htmlFor} required={required}>{label}</Label>
         {action}
       </div>
       {children}
       {hint && (
-        <p className="text-xs leading-snug text-[var(--muted-foreground)]">{hint}</p>
+        <p className="text-[13px] leading-relaxed text-[var(--muted-foreground)]">{hint}</p>
       )}
     </div>
   )

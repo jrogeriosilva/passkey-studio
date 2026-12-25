@@ -16,6 +16,17 @@ test('always renders English and places the payload guide in Learn', () => {
   expect(within(screen.getByRole('article')).getByRole('link', { name: 'Inspect' })).toHaveAttribute('href', '/webauthn-decoder/');
 });
 
+test('each guide shortcut targets a heading in the guide', () => {
+  render(<Learn />);
+  const shortcuts = screen.getByRole('navigation', { name: 'Payload guide' });
+  const guide = screen.getByRole('article');
+  for (const link of within(shortcuts).getAllByRole('link')) {
+    const target = document.getElementById((link as HTMLAnchorElement).hash.slice(1));
+    expect(guide).toContainElement(target);
+    expect(target).toHaveRole('heading');
+  }
+});
+
 test('keeps the payload guide out of Inspect', () => {
   render(<Inspector />);
   expect(screen.getByRole('heading', { name: 'Inspect WebAuthn payloads' })).toBeInTheDocument();

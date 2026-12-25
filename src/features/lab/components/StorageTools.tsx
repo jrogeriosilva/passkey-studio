@@ -17,9 +17,9 @@ export function StorageTools({ onChange }: { onChange: () => void }) {
     <summary className="min-h-11 cursor-pointer py-3 text-sm">Export or import test data</summary>
     <div className="flex flex-wrap items-center gap-3 py-3">
       <Button variant="secondary" onClick={() => download(false)}>Export public JSON</Button>
-      <Button variant="outline" onClick={() => download(true)}>Export backup with simulated private keys</Button>
-      <label className="flex flex-col gap-2 text-sm">Import test backup (replaces local data)
-        <input type="file" accept="application/json,.json" onChange={async event => {
+      <Button variant="outline" className="max-w-full whitespace-normal py-2" onClick={() => download(true)}>Export backup with simulated private keys</Button>
+      <label className="flex min-w-0 max-w-full flex-col gap-2 text-sm">Import test backup (replaces local data)
+        <input className="w-full" type="file" accept="application/json,.json" onChange={async event => {
           const file = event.target.files?.[0]
           event.target.value = ''
           if (!file || !confirm('Replace local data with this test backup?')) return

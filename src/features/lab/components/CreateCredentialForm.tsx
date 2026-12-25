@@ -161,27 +161,14 @@ export default function CreateCredentialForm({ mode, onCredentialCreated }: Prop
           </Select>
         </Field>
       )}
-      <div className="flex flex-wrap items-center gap-3">
-        <Button
-          onClick={handleCreate}
-          disabled={loading}
-        >
-          {loading ? <LoaderCircle size={15} className="animate-spin" /> : <KeyRound size={15} />}
-          {loading ? 'Creating…' : `Create ${mode === 'hardware' ? 'WebAuthn' : 'simulated'} credential`}
-        </Button>
-        {mode === 'hardware' && (
-          <span className="text-xs text-[var(--muted-foreground)]">
-            The browser will prompt for an authenticator.
-          </span>
-        )}
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        <Button variant="ghost" onClick={() => setJsonInput(JSON.stringify(DEFAULT_JSON, null, 2))}>Restore sample</Button>
-        <Button variant="ghost" onClick={() => { try { const value = JSON.parse(jsonInput); value.challenge = base64url.encode(crypto.getRandomValues(new Uint8Array(32))); setJsonInput(JSON.stringify(value, null, 2)) } catch { setError('Fix the JSON before generating a challenge.') } }}>New challenge</Button>
-      </div>
       <Field
         label="Creation options (JSON)"
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Button variant="ghost" onClick={() => setJsonInput(JSON.stringify(DEFAULT_JSON, null, 2))}>Restore sample</Button>
+            <Button variant="ghost" onClick={() => { try { const value = JSON.parse(jsonInput); value.challenge = base64url.encode(crypto.getRandomValues(new Uint8Array(32))); setJsonInput(JSON.stringify(value, null, 2)) } catch { setError('Fix the JSON before generating a challenge.') } }}>New challenge</Button>
+          </div>
+        }
         hint={
           <>
             JSON representation of <InlineCode>PublicKeyCredentialCreationOptions</InlineCode>.
@@ -199,6 +186,21 @@ export default function CreateCredentialForm({ mode, onCredentialCreated }: Prop
           maxHeight={260}
         />
       </Field>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          onClick={handleCreate}
+          disabled={loading}
+        >
+          {loading ? <LoaderCircle size={15} className="animate-spin" /> : <KeyRound size={15} />}
+          {loading ? 'Creating…' : `Create ${mode === 'hardware' ? 'WebAuthn' : 'simulated'} credential`}
+        </Button>
+        {mode === 'hardware' && (
+          <span className="text-xs text-[var(--muted-foreground)]">
+            The browser will prompt for an authenticator.
+          </span>
+        )}
+      </div>
 
       {error && <Alert variant="destructive">{error}</Alert>}
       {success && <Alert variant="success">{success}</Alert>}

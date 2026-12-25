@@ -164,7 +164,7 @@ export default function App() {
     }, [index, go, togglePlayback]);
 
     return <div lang={T.htmlLang} data-playback={playback}>
-    <div className="wrap" id="top">
+    <div className="wrap">
 
 
     <header>

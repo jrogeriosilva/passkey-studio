@@ -24,10 +24,10 @@ function Prose({ children }: { children: ReactNode }) {
 
 function DefinitionRows({ items }: { items: [string, string][] }) {
   return (
-    <dl className="payload-defs divide-y divide-border/60 overflow-hidden rounded-xl border border-border bg-card/40">
+    <dl className="payload-defs divide-y divide-border/60 border-y border-border">
       {items.map(([term, def]) => (
-        <div key={term} className="grid gap-1 px-4 py-3 sm:grid-cols-[220px_minmax(0,1fr)] sm:gap-4">
-          <dt className="font-mono text-xs font-medium text-tree-key">{term}</dt>
+        <div key={term} className="grid gap-1 py-4 sm:px-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:gap-4">
+          <dt className="font-mono text-[13px] font-medium text-primary">{term}</dt>
           <dd className="text-pretty text-muted-foreground">{def}</dd>
         </div>
       ))}
@@ -35,9 +35,9 @@ function DefinitionRows({ items }: { items: [string, string][] }) {
   )
 }
 
-function ScenarioCard({ title, children }: { title: string; children: ReactNode }) {
+function Diagnostic({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <li className="rounded-xl border border-border bg-card/40 p-4">
+    <li className="border-t border-border py-4">
       <h4 className="text-balance font-medium text-foreground">{title}</h4>
       <p className="mt-1.5 text-pretty text-muted-foreground">{children}</p>
     </li>
@@ -46,20 +46,20 @@ function ScenarioCard({ title, children }: { title: string; children: ReactNode 
 
 function Faq({ items }: { items: [string, string][] }) {
   return (
-    <div className="payload-faq space-y-2">
+    <div className="payload-faq">
       {items.map(([q, a]) => (
         <details
           key={q}
-          className="group rounded-xl border border-border bg-card/40 open:bg-card/70 transition-colors"
+          className="group border-b border-border"
         >
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 font-medium text-foreground outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset rounded-xl">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-3 font-medium text-foreground outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset">
             {q}
             <ChevronDown
               aria-hidden="true"
               className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
             />
           </summary>
-          <p className="payload-prose px-4 pb-4 text-pretty text-muted-foreground">{a}</p>
+          <p className="payload-prose pb-4 text-pretty text-muted-foreground">{a}</p>
         </details>
       ))}
     </div>
@@ -75,7 +75,15 @@ export function PayloadGuide() {
     <article aria-labelledby="guide-heading" className="space-y-8 py-6 text-base leading-relaxed">
       <div className="space-y-3">
         <h2 id="guide-heading" className="text-2xl font-semibold">Understanding FIDO2 and WebAuthn Payloads</h2>
-        <Prose>Explore the structures behind the ceremonies above. To decode and inspect a payload, open the <a className="text-primary underline" href={appPath('/webauthn-decoder/')}>Inspect</a> area of Passkey Studio.</Prose>
+        <Prose>Use the guide to identify fields in a response, or decode a payload in <a className="text-primary underline" href={appPath('/webauthn-decoder/')}>Inspect</a>.</Prose>
+        <nav aria-label="Payload guide" className="flex flex-wrap gap-x-6 text-sm text-primary underline underline-offset-4">
+          <a className="py-3" href="#anatomy">PublicKeyCredential</a>
+          <a className="py-3" href="#attestation-object">Attestation</a>
+          <a className="py-3" href="#server-verification">Server verification</a>
+          <a className="py-3" href="#authenticator-data">Authenticator data</a>
+          <a className="py-3" href="#debugging">Diagnostics</a>
+          <a className="py-3" href="#faq">FAQ</a>
+        </nav>
       </div>
       <Section id="what-is-fido2" title="FIDO2 and the credential lifecycle">
         <LifecycleDiagram />
@@ -152,13 +160,13 @@ export function PayloadGuide() {
         ]} />
       </Section>
       <Section id="debugging" title="Common diagnostics">
-        <ul className="payload-scenarios grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <ScenarioCard title="Origin mismatch">Check the domain, scheme and port. localhost and production are different origins.</ScenarioCard>
-          <ScenarioCard title="RP ID hash mismatch">Compare rpIdHash with SHA-256 of the configured RP ID, without a scheme or port.</ScenarioCard>
-          <ScenarioCard title="Counter regression">Check the previous value, the server policy and whether the credential is shared across devices.</ScenarioCard>
-          <ScenarioCard title="Unexpected AAGUID">An AAGUID may identify an authenticator model or be all zeros. A registry lookup alone does not prove device origin; attestation must be verified when that assurance is required.</ScenarioCard>
-          <ScenarioCard title="Unsupported format">Check fmt and the formats accepted by the server library. Use attestation: none when the policy does not require attestation.</ScenarioCard>
-          <ScenarioCard title="Missing UP or UV">Check the authenticator capabilities and userVerification. Viewing fields does not validate the signature.</ScenarioCard>
+        <ul className="grid gap-x-8 sm:grid-cols-2">
+          <Diagnostic title="Origin mismatch">Check the domain, scheme and port. localhost and production are different origins.</Diagnostic>
+          <Diagnostic title="RP ID hash mismatch">Compare rpIdHash with SHA-256 of the configured RP ID, without a scheme or port.</Diagnostic>
+          <Diagnostic title="Counter regression">Check the previous value, the server policy and whether the credential is shared across devices.</Diagnostic>
+          <Diagnostic title="Unexpected AAGUID">An AAGUID may identify an authenticator model or be all zeros. A registry lookup alone does not prove device origin; attestation must be verified when that assurance is required.</Diagnostic>
+          <Diagnostic title="Unsupported format">Check fmt and the formats accepted by the server library. Use attestation: none when the policy does not require attestation.</Diagnostic>
+          <Diagnostic title="Missing UP or UV">Check the authenticator capabilities and userVerification. Viewing fields does not validate the signature.</Diagnostic>
         </ul>
       </Section>
       <Section id="privacy" title="Privacy and limitations">

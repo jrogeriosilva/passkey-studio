@@ -12,7 +12,7 @@ function EmptyState({ icon, title, description, action, className, ...props }: E
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[oklch(1_0_0/14%)] px-6 py-12 text-center',
+        'flex flex-col gap-1 border-t border-border py-6',
         className,
       )}
       {...props}
@@ -24,7 +24,7 @@ function EmptyState({ icon, title, description, action, className, ...props }: E
       )}
       <p className="text-sm font-medium">{title}</p>
       {description && (
-        <p className="max-w-sm text-xs leading-relaxed text-[var(--muted-foreground)]">{description}</p>
+        <p className="max-w-prose text-sm leading-relaxed text-[var(--muted-foreground)]">{description}</p>
       )}
       {action && <div className="mt-2">{action}</div>}
     </div>

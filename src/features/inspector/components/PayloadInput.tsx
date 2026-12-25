@@ -3,7 +3,6 @@ import { ClipboardPaste, Eraser } from "lucide-react"
 import { Textarea } from "@/inspector/components/ui/textarea"
 import { Button } from "@/inspector/components/ui/button"
 import { FormatBadge } from "@/inspector/components/FormatBadge"
-import { ErrorMessage } from "@/inspector/components/ErrorMessage"
 import { SamplePayloadsMenu } from "@/inspector/components/SamplePayloadsMenu"
 import { detectAndNormalize, type FormatResult } from "@/inspector/lib/format-detection"
 import { debounce } from "@/inspector/lib/debounce"
@@ -124,26 +123,26 @@ export function PayloadInput({ incomingInput, onFormatResult, onRawInput }: Payl
     <section
       aria-labelledby="input-heading"
       className={cn(
-        "overflow-hidden rounded-xl border bg-card shadow-sm shadow-black/20 transition-[border-color,box-shadow]",
+        "overflow-hidden rounded-lg border bg-card transition-[border-color,box-shadow]",
         "focus-within:ring-3",
         errorMessage
           ? "border-destructive/50 focus-within:border-destructive/60 focus-within:ring-destructive/20"
           : "border-border focus-within:border-ring/60 focus-within:ring-ring/20"
       )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-3 py-2 sm:px-4">
-        <div className="flex items-center gap-2">
+      <div className="flex min-h-[61px] flex-wrap items-center justify-between gap-2 border-b border-border/60 px-3 py-2 sm:px-4">
+        <div className="flex flex-wrap items-center gap-2">
           <ClipboardPaste className="size-4 text-muted-foreground" aria-hidden="true" />
           <h2 id="input-heading" className="text-sm font-medium">
             Input
           </h2>
-          <FormatBadge format={detectedFormat} />
-          <label className="text-xs">Format <select aria-label="Input format" value={format} onChange={event => {
+          <label className="text-sm text-muted-foreground"><span className="sr-only sm:not-sr-only">Format</span> <select className="ml-1 text-sm" aria-label="Input format" value={format} onChange={event => {
             const next = event.target.value as typeof format; setFormat(next); debouncedDetect.cancel();
             if (input.trim()) { const result = detectAndNormalize(input, next); setResult(result); onFormatResult(result) }
           }}><option value="auto">Automatic</option><option value="base64url">base64url</option><option value="hex">hex</option><option value="json">JSON</option></select></label>
+          <FormatBadge format={detectedFormat} />
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {previousInput !== null && <Button variant="ghost" size="sm" onClick={() => {
             setInput(previousInput); onRawInput?.(previousInput); detectImmediate(previousInput); setPreviousInput(null)
           }}>Undo sample</Button>}
@@ -163,34 +162,24 @@ export function PayloadInput({ incomingInput, onFormatResult, onRawInput }: Payl
         </div>
       </div>
 
-      <Textarea aria-label="WebAuthn payload" aria-describedby="payload-privacy" aria-invalid={!!errorMessage}
+      <Textarea aria-label="WebAuthn payload" aria-describedby={errorMessage ? "payload-privacy payload-error" : "payload-privacy"} aria-invalid={!!errorMessage}
         onKeyDown={event => { if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') { event.preventDefault(); detectImmediate(input) } }}
         ref={textareaRef}
         value={input}
         onChange={handleChange}
         onPaste={handlePaste}
         placeholder="Paste PublicKeyCredential JSON, clientDataJSON, base64url or hex…"
-        className="min-h-[140px] max-h-[320px] resize-none rounded-none border-0 bg-transparent px-4 py-3 font-mono text-base leading-relaxed focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"
+        className="min-h-40 lg:min-h-64 max-h-[320px] resize-none rounded-none border-0 bg-transparent px-4 py-3 font-mono text-base leading-relaxed focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"
         spellCheck={false}
         autoComplete="off"
         autoCorrect="off"
         autoCapitalize="off"
       />
 
-      {(hasContent || errorMessage) && (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border/60 px-3 py-1.5 text-xs text-muted-foreground sm:px-4">
-          <ErrorMessage error={errorMessage} />
-          {hasContent && (
-            <span className="ml-auto font-mono tabular-nums">
-              {numberFormat.format(input.length)} characters
-              {byteLength !== null && (
-                <>
-                  <span className="mx-1.5 opacity-50">·</span>
-                  {numberFormat.format(byteLength)} bytes
-                </>
-              )}
-            </span>
-          )}
+      {hasContent && (
+        <div className="border-t border-border/60 px-4 py-1.5 text-right font-mono text-xs text-muted-foreground tabular-nums">
+          {numberFormat.format(input.length)} characters
+          {byteLength !== null && <> · {numberFormat.format(byteLength)} bytes</>}
         </div>
       )}
     </section>

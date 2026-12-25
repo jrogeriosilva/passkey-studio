@@ -63,12 +63,12 @@ export default function Base64Converter() {
     setOutput(base64.fromArrayBuffer(new TextEncoder().encode(input).buffer, true))
   }
 
-  return <section aria-labelledby="converter-heading" className="pb-6">
+  return <section aria-labelledby="converter-heading">
     <h2 id="converter-heading" className="text-lg font-semibold">Base64url converter</h2>
     <p id="converter-help" className="mt-1 max-w-prose text-sm text-muted-foreground">Encode text or decode base64url. Binary data is shown as hexadecimal.</p>
 
     <div className="mt-5 grid items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-      <div className="min-w-0 overflow-hidden rounded-xl border border-border bg-card focus-within:border-ring">
+      <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-card focus-within:border-ring">
         <div className="flex min-h-14 items-center justify-between gap-2 border-b border-border px-4">
           <label htmlFor="base64-input" className="text-sm font-medium">Input</label>
           <CopyValue value={input} label="Copy input" />
@@ -91,7 +91,7 @@ export default function Base64Converter() {
         </Button>
       </div>
 
-      <div className="min-w-0 overflow-hidden rounded-xl border border-border bg-card focus-within:border-ring">
+      <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-card focus-within:border-ring">
         <div className="flex min-h-14 items-center justify-between gap-2 border-b border-border px-4">
           <label htmlFor="base64-output" className="text-sm font-medium">Output{outputIsHex ? " · hex" : ""}</label>
           <CopyValue value={output} label="Copy output" />

@@ -19,7 +19,6 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     min-width: 320px;
-    min-height: 100vh;
     width: 100%;
     margin: 0;
   }
