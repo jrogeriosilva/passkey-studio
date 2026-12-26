@@ -6,7 +6,7 @@ import {
     IsometricPhone,
     IsoPlinth,
 } from './IsometricDevices';
-import { useEffect, useId } from 'react';
+import { useEffect, useId, type CSSProperties } from 'react';
 import { IsometricStage } from './IsometricStage';
 import type { Ceremony, Mode, Step } from '../data/types';
 import type { Translations } from '../data/content';
@@ -165,6 +165,7 @@ export function CeremonyScene({ T, mode, step, ceremony, paused }: Props & { cer
 
     // Phone hybrid tunnel state
     const phoneTunnel = ceremony === 'phone' && ['ble', 'prompt', 'sign', 'return'].includes(step.st);
+    const tunnelTransfer = phoneTunnel && !!step.pkt && (step.pkt.from === 'auth' || step.pkt.to === 'auth');
     // 3D isometric elevated sky-bridge tunnel between Laptop top (320, 148) and Phone top (456, 246)
     const phoneTunnelForward: Array<[number, number]> = [
         [320, 148],
@@ -239,7 +240,11 @@ export function CeremonyScene({ T, mode, step, ceremony, paused }: Props & { cer
                         x1="403" y1="217" x2="516" y2="151"
                         className="iso-conduit"
                     />
-                    <text x="539" y="223" className="iso-protocol">
+                    <text
+                        x={ceremony === 'phone' ? 582 : 539}
+                        y={ceremony === 'phone' ? 226 : 223}
+                        className="iso-protocol"
+                    >
                         HTTPS · WebAuthn
                     </text>
 
@@ -259,10 +264,12 @@ export function CeremonyScene({ T, mode, step, ceremony, paused }: Props & { cer
                 {/* LAYER 3: Server (Relying Party) at (582, 114) */}
                 <g
                     className={`iso-device iso-build-rp ${step.who === 'rp' ? 'iso-active' : ''}`}
-                    transform={`translate(${rpPos[0]} ${rpPos[1] + rpLift + (1 - rpBuild) * 42})`}
+                    transform={`translate(${rpPos[0]} ${rpPos[1] + (1 - rpBuild) * 42})`}
                     opacity={rpOpacity}
                 >
-                    <IsometricServer active={step.who === 'rp'} verified={step.st === 'done'} />
+                    <g className="iso-lift" style={{ '--iso-lift': `${rpLift}px` } as CSSProperties}>
+                        <IsometricServer active={step.who === 'rp'} verified={step.st === 'done'} />
+                    </g>
                     <text x="0" y="62">
                         {T.nodeRp}
                     </text>
@@ -275,15 +282,17 @@ export function CeremonyScene({ T, mode, step, ceremony, paused }: Props & { cer
                 {ceremony === 'hello' && (
                     <g
                         className={`iso-device iso-build-auth ${step.who === 'auth' ? 'iso-active' : ''}`}
-                        transform={`translate(${helloPos[0]} ${helloPos[1] + authLift + (1 - authBuild) * 44})`}
+                        transform={`translate(${helloPos[0]} ${helloPos[1] + (1 - authBuild) * 44})`}
                         opacity={authOpacity}
                     >
-                        <IsoPlinth w={72} d={72} h={5} active={step.who === 'auth'} />
-                        <g transform="translate(0 -8)">
-                            <IsometricHello
-                                scanning={step.st === 'scan'}
-                                verified={helloVerified}
-                            />
+                        <g className="iso-lift" style={{ '--iso-lift': `${authLift}px` } as CSSProperties}>
+                            <IsoPlinth w={72} d={72} h={5} active={step.who === 'auth'} />
+                            <g transform="translate(0 -8)">
+                                <IsometricHello
+                                    scanning={step.st === 'scan'}
+                                    verified={helloVerified}
+                                />
+                            </g>
                         </g>
                         <text x="0" y="60">
                             Windows Hello
@@ -297,28 +306,30 @@ export function CeremonyScene({ T, mode, step, ceremony, paused }: Props & { cer
                 {/* LAYER 5: Browser (Client Laptop) at (340, 254) */}
                 <g
                     className={`iso-device iso-build-client ${step.who === 'client' ? 'iso-active' : ''}`}
-                    transform={`translate(${clientPos[0]} ${clientPos[1] + clientLift + (1 - clientBuild) * 40})`}
+                    transform={`translate(${clientPos[0]} ${clientPos[1] + (1 - clientBuild) * 40})`}
                     opacity={clientOpacity}
                 >
-                    <IsometricLaptop
-                        showTpm={usingTpm}
-                        active={step.who === 'client'}
-                        screen={
-                            ceremony === 'phone' && ['qr', 'phone-in'].includes(step.st) ? (
-                                <g>
-                                    <rect x="10" y="15" width="40" height="40" rx="2" fill="var(--ink)" stroke="none" />
-                                    <g fill="var(--bg)" stroke="none">
-                                        <Qr x={13.2} y={18.2} cell={1.6} />
+                    <g className="iso-lift" style={{ '--iso-lift': `${clientLift}px` } as CSSProperties}>
+                        <IsometricLaptop
+                            showTpm={usingTpm}
+                            active={step.who === 'client'}
+                            screen={
+                                ceremony === 'phone' && ['qr', 'phone-in'].includes(step.st) ? (
+                                    <g className="iso-qr-reveal">
+                                        <rect x="10" y="15" width="40" height="40" rx="2" fill="var(--ink)" stroke="none" />
+                                        <g fill="var(--bg)" stroke="none">
+                                            <Qr x={13.2} y={18.2} cell={1.6} />
+                                        </g>
                                     </g>
-                                </g>
-                            ) : undefined
-                        }
-                    />
+                                ) : undefined
+                            }
+                        />
 
-                    {ceremony === 'usb' && (
-                        <IsometricUsbKey touching={step.st === 'touch'} blinking={step.st === 'blink'}
-                            signed={step.st === 'signed' || step.st === 'done'} />
-                    )}
+                        {ceremony === 'usb' && (
+                            <IsometricUsbKey touching={step.st === 'touch'} blinking={step.st === 'blink'}
+                                signed={step.st === 'signed' || step.st === 'done'} />
+                        )}
+                    </g>
 
                     <text x="-20" y="68">
                         {T.nodeClient}
@@ -352,10 +363,12 @@ export function CeremonyScene({ T, mode, step, ceremony, paused }: Props & { cer
 
                         <g
                             className={`iso-device iso-build-auth ${step.who === 'auth' ? 'iso-active' : ''}`}
-                            transform={`translate(${phonePos[0]} ${phonePos[1] + authLift + (1 - authBuild) * 44})`}
+                            transform={`translate(${phonePos[0]} ${phonePos[1] + (1 - authBuild) * 44})`}
                             opacity={authOpacity}
                         >
-                            <IsometricPhone key={step.st} state={step.phone ?? 'off'} active={step.who === 'auth'} />
+                            <g className="iso-lift" style={{ '--iso-lift': `${authLift}px` } as CSSProperties}>
+                                <IsometricPhone state={step.phone ?? 'off'} active={step.who === 'auth'} />
+                            </g>
                             <text x="64" y="18" style={{ textAnchor: 'start' }}>
                                 {T.phone.auth}
                             </text>
@@ -370,31 +383,40 @@ export function CeremonyScene({ T, mode, step, ceremony, paused }: Props & { cer
 
                         {/* Isometric BLE Waves & 3D Sky-Bridge Encrypted Tunnel */}
                         {phoneTunnel && (
-                            <g opacity={upperOpacity}>
+                            <g className="iso-tunnel-group" opacity={upperOpacity}>
                                 <path
                                     d={phoneTunnelPathD}
                                     fill="none"
                                     stroke="var(--flow)"
                                     strokeDasharray="5 5"
                                     strokeWidth="1.6"
+                                    className="iso-tunnel-shell"
                                 />
                                 {/* Elevated isometric relay node on the tunnel bridge (388, 127.25) */}
-                                <polygon
-                                    points="388,117.25 405.32,127.25 388,137.25 370.68,127.25"
-                                    className="iso-top"
-                                    stroke="var(--flow)"
-                                />
+                                <g
+                                    key={tunnelTransfer ? `relay-${packet?.from}-${packet?.to}` : 'relay-idle'}
+                                    className={tunnelTransfer ? 'iso-relay-node iso-relay-active' : 'iso-relay-node'}
+                                >
+                                    <polygon
+                                        points="388,117.25 405.32,127.25 388,137.25 370.68,127.25"
+                                        className="iso-top"
+                                        stroke="var(--flow)"
+                                    />
+                                    {tunnelTransfer && (
+                                        <polygon
+                                            points="388,117.25 405.32,127.25 388,137.25 370.68,127.25"
+                                            className="iso-relay-ring"
+                                        />
+                                    )}
+                                </g>
                                 <text x="416" y="89" className="iso-protocol">
                                     {T.tunnelLbl}
                                 </text>
                                 {/* Isometric BLE proximity arcs between Laptop and Phone */}
-                                <path
-                                    d="M410 282Q432 276 434 300M420 274Q446 266 448 296"
-                                    fill="none"
-                                    stroke="var(--flow)"
-                                    strokeWidth="1.5"
-                                    className="iso-ble-waves"
-                                />
+                                <g className="iso-ble-group" fill="none" stroke="var(--flow)" strokeWidth="1.5" strokeLinecap="round">
+                                    <path d="M410 282Q432 276 434 300" className="iso-ble-wave iso-ble-wave-1" />
+                                    <path d="M420 274Q446 266 448 296" className="iso-ble-wave iso-ble-wave-2" />
+                                </g>
                                 <text x="480" y="415" className="iso-protocol">
                                     {T.bleLbl}
                                 </text>
@@ -405,7 +427,12 @@ export function CeremonyScene({ T, mode, step, ceremony, paused }: Props & { cer
 
                 {ceremony === 'usb' && (
                     <g opacity={authOpacity} transform="translate(486 308)">
-                        <path d={usbInserted ? 'M-79 -36L12 17V33' : 'M12 16V33'} fill="none" stroke="var(--muted)" />
+                        <path
+                            className="iso-usb-leader"
+                            d={usbInserted ? 'M-79 -36L12 17V33' : 'M12 16V33'}
+                            fill="none"
+                            stroke="var(--muted)"
+                        />
                         <text x="16" y="52">
                             {T.usb.auth}
                         </text>
@@ -438,17 +465,18 @@ export function CeremonyScene({ T, mode, step, ceremony, paused }: Props & { cer
                         <path d={transferPath} pathLength="1" className="iso-trace" />
                         {isPinned ? (
                             <>
-                                <circle cx={packetCoord[0]} cy={packetCoord[1]} r="8" className="iso-packet-halo" />
-                                <circle cx={packetCoord[0]} cy={packetCoord[1]} r="5" className="iso-packet-dot" />
+                                <circle cx={packetCoord[0]} cy={packetCoord[1]} r={step.st === 'inserted' ? 6.2 : 8} className="iso-packet-halo" />
+                                <circle cx={packetCoord[0]} cy={packetCoord[1]} r={step.st === 'inserted' ? 3.8 : 5} className="iso-packet-dot" />
                             </>
                         ) : (
                             <>
                                 <g className="iso-packet" style={{ offsetPath: `path('${transferPath}')` }}>
-                                    <circle r="8" className="iso-packet-halo" />
-                                    <circle r="5" className="iso-packet-dot" />
+                                    <circle r={step.st === 'inserted' ? 6.2 : 8} className="iso-packet-halo" />
+                                    <circle r={step.st === 'inserted' ? 3.8 : 5} className="iso-packet-dot" />
                                 </g>
-                                <g style={{ offsetPath: `path('${transferPath}')`, offsetDistance: '100%' }}>
-                                    <circle r="9" className="iso-arrival" />
+                                <g style={{ offsetPath: `path('${transferPath}')`, offsetDistance: '100%', offsetRotate: '0deg' }}>
+                                    <circle r={step.st === 'inserted' ? 6 : 8} className="iso-arrival" />
+                                    <circle r={step.st === 'inserted' ? 6 : 8} className="iso-arrival iso-arrival-outer" />
                                 </g>
                             </>
                         )}

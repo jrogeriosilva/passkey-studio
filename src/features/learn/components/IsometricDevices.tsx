@@ -238,26 +238,28 @@ export function IsometricUsbKey({
 
                     {/* Capacitive touch sensor on the isometric top plane */}
                     <g transform={`translate(${iso(flipped ? -4 : 6, 0, 7.5).join(' ')})`}>
-                        <g transform="matrix(.866 .5 -.866 .5 0 0)">
-                            <circle
-                                cx="0"
-                                cy="0"
-                                r="7.5"
-                                className={
-                                    touching
-                                        ? 'iso-touch'
-                                        : signed
-                                          ? 'iso-verified-fill'
-                                          : blinking
-                                            ? 'iso-sensor iso-sensor-blink'
-                                            : 'iso-sensor'
-                                }
-                            />
-                            <circle cx="0" cy="0" r="4.2" fill="none" className="iso-sensor-core" />
+                        <g className={touching ? 'iso-sensor-press' : undefined}>
+                            <g transform="matrix(.866 .5 -.866 .5 0 0)">
+                                <circle
+                                    cx="0"
+                                    cy="0"
+                                    r="7.5"
+                                    className={
+                                        touching
+                                            ? 'iso-touch'
+                                            : signed
+                                              ? 'iso-verified-fill'
+                                              : blinking
+                                                ? 'iso-sensor iso-sensor-blink'
+                                                : 'iso-sensor'
+                                    }
+                                />
+                                <circle cx="0" cy="0" r="4.2" fill="none" className="iso-sensor-core" />
+                            </g>
                         </g>
                         {/* Touch / blink expanding isometric rings lifting along Z */}
                         {(touching || blinking) && (
-                            <g className="iso-pulse-rings" fill="none">
+                            <g key={touching ? 'touch' : 'blink'} className="iso-pulse-rings" fill="none">
                                 <ellipse
                                     cx="0"
                                     cy="-4"
@@ -493,8 +495,10 @@ export function IsometricServer({
             {/* Verification check badge floating above server on completion */}
             {verified && (
                 <g transform="translate(0 -92)" className="iso-float-badge">
-                    <polygon points="0,-13 12,-6.5 12,6.5 0,13 -12,6.5 -12,-6.5" className="iso-verified-badge" />
-                    <path d="M-4.5 0L-1 3.5L5.5 -3.5" fill="none" stroke="var(--ok)" strokeWidth="2.2" />
+                    <g className="iso-badge-pop">
+                        <polygon points="0,-13 12,-6.5 12,6.5 0,13 -12,6.5 -12,-6.5" className="iso-verified-badge" />
+                        <path d="M-4.5 0L-1 3.5L5.5 -3.5" fill="none" stroke="var(--ok)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                    </g>
                 </g>
             )}
         </g>
@@ -509,7 +513,7 @@ function TpmCutaway() {
     // The socket and traces sit below the rim of the open keyboard deck.
     return (
         <g className="iso-tpm-cutaway">
-            <g transform="translate(0 -11) matrix(.866 .5 -.866 .5 0 0)">
+            <g className="iso-tpm-deck" transform="translate(0 -11) matrix(.866 .5 -.866 .5 0 0)">
                 <rect x="-36" y="-27" width="72" height="55" rx="2" fill="#101a2a" stroke="#536683" />
                 <rect x="-33" y="-24" width="66" height="49" rx="1.5" fill="#193239" stroke="#416167" strokeWidth=".7" />
                 <g fill="none" stroke="#54848a" strokeWidth=".32">
@@ -519,6 +523,12 @@ function TpmCutaway() {
                             <path d={`M${offset} -2v-12l5 -5v-3M${offset} 2v13l-4 4v3`} />
                         </g>
                     ))}
+                </g>
+                <g className="iso-pcb-signals" fill="none" strokeWidth=".45" strokeLinecap="round">
+                    <path pathLength="1" className="iso-pcb-pulse" d="M-31 -6.4h9l6 6h14" />
+                    <path pathLength="1" className="iso-pcb-pulse iso-pcb-pulse-2" d="M2 0.4h15l7 7h6" />
+                    <path pathLength="1" className="iso-pcb-pulse iso-pcb-pulse-3" d="M-0.4 -2v-12l5 -5v-3" />
+                    <path pathLength="1" className="iso-pcb-pulse iso-pcb-pulse-4" d="M0.4 2v13l-4 4v3" />
                 </g>
                 {[-19, -13, -7].map(x => (
                     <g key={x}>
@@ -533,8 +543,8 @@ function TpmCutaway() {
             <g transform="translate(0 -11) scale(.32)">
                 <IsometricTpm />
             </g>
-            <path d="M6 -15L12 -22H20" fill="none" stroke="var(--accent)" strokeWidth=".55" />
-            <text x="34" y="-21" style={{ fontSize: 5, fill: 'var(--ink)' }}>TPM 2.0</text>
+            <path pathLength="1" className="iso-tpm-callout-line" d="M6 -15L12 -22H20" fill="none" stroke="var(--accent)" strokeWidth=".55" />
+            <text x="34" y="-21" className="iso-tpm-callout-label" style={{ fontSize: 5, fill: 'var(--ink)' }}>TPM 2.0</text>
         </g>
     );
 }
@@ -595,12 +605,13 @@ function IsometricTpm() {
             ))}
             {/* Die core & lock icon on top of TPM package */}
             <g transform="translate(0 -7) matrix(.866 -.5 .866 .5 0 0)">
-                <rect x="-8" y="-8" width="16" height="16" rx="2" className="iso-detail" />
+                <rect x="-8" y="-8" width="16" height="16" rx="2" className="iso-detail iso-tpm-die" />
                 <path
                     d="M-3 -1V-3a3 3 0 0 1 6 0v2M-4.5 -1H4.5V5H-4.5Z"
                     fill="none"
                     stroke="var(--accent)"
                     strokeWidth="1.4"
+                    className="iso-tpm-lock"
                 />
             </g>
         </g>
@@ -618,6 +629,7 @@ export function IsometricHello({
     scanning?: boolean;
     verified?: boolean;
 }) {
+    const scanId = useId();
     return (
         <g>
             {/* Extruded vertical biometric frame: x in [-4, 4], y in [-32, 32], z in [0, 68] */}
@@ -634,24 +646,44 @@ export function IsometricHello({
             />
             {/* Front glass panel flush on x = 4 (u in 3..61 -> width 58, v in 3..65 -> height 62) */}
             <g transform="matrix(.866 -.5 0 1 -21.6 -48.5)">
+                <defs>
+                    <clipPath id={`${scanId}-glass`}>
+                        <rect width="58" height="62" rx="4" />
+                    </clipPath>
+                    <linearGradient id={`${scanId}-beam`} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="var(--flow)" stopOpacity="0" />
+                        <stop offset="50%" stopColor="var(--flow)" stopOpacity="0.34" />
+                        <stop offset="100%" stopColor="var(--flow)" stopOpacity="0" />
+                    </linearGradient>
+                </defs>
                 <rect width="58" height="62" rx="4" className="iso-detail" />
                 {/* Biometric viewfinder brackets */}
                 <path
                     d="M8 20V9H19M39 9H50V20M50 42V53H39M19 53H8V42"
                     fill="none"
+                    className={`iso-reticle ${scanning ? 'iso-reticle-scan' : ''}`}
                     stroke={verified ? 'var(--ok)' : scanning ? 'var(--flow)' : 'var(--muted)'}
                     strokeWidth="1.6"
                 />
                 {/* User silhouette */}
                 <circle cx="29" cy="24" r="8.5" className="iso-side" />
                 <path d="M15 47Q15 34 29 34Q43 34 43 47" fill="none" strokeWidth="1.6" />
-                {/* Animated IR scan laser line during scan step */}
-                {scanning && <line x1="8" y1="14" x2="50" y2="14" className="iso-scan-beam" />}
+                {/* Animated IR scan laser line & translucent sweep band during scan step */}
+                {scanning && (
+                    <g clipPath={`url(#${scanId}-glass)`}>
+                        <g className="iso-scan-beam">
+                            <rect x="6" y="4" width="46" height="20" fill={`url(#${scanId}-beam)`} stroke="none" />
+                            <line x1="8" y1="14" x2="50" y2="14" stroke="var(--flow)" strokeWidth="2" strokeLinecap="round" />
+                        </g>
+                    </g>
+                )}
                 {/* Verified checkmark */}
                 {verified && (
                     <g className="iso-verified-check">
-                        <circle cx="41" cy="43" r="9" fill="var(--ok-soft)" stroke="var(--ok)" strokeWidth="1.6" />
-                        <path d="M36.5 43L39.8 46.2L46 39.5" fill="none" stroke="var(--ok)" strokeWidth="2.4" />
+                        <g className="iso-badge-pop-inline">
+                            <circle cx="41" cy="43" r="9" fill="var(--ok-soft)" stroke="var(--ok)" strokeWidth="1.6" />
+                            <path d="M36.5 43L39.8 46.2L46 39.5" fill="none" stroke="var(--ok)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                        </g>
                     </g>
                 )}
             </g>
@@ -670,6 +702,7 @@ export function IsometricPhone({
     state: string;
     active?: boolean;
 }) {
+    const screenId = useId();
     return (
         <g>
             <IsoPlinth w={68} d={68} h={5} active={active} />
@@ -689,37 +722,58 @@ export function IsometricPhone({
 
             {/* Front display surface flush on right-facing plane (x = 4, u in 3..49 -> width 46, v in 3..85 -> height 82) */}
             <g transform="matrix(.866 -.5 0 1 -16.5 -77.5)">
+                <defs>
+                    <clipPath id={`${screenId}-screen`}>
+                        <rect x="3.5" y="5.5" width="39" height="71" rx="2.5" />
+                    </clipPath>
+                    <linearGradient id={`${screenId}-beam`} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="var(--flow)" stopOpacity="0" />
+                        <stop offset="50%" stopColor="var(--flow)" stopOpacity="0.34" />
+                        <stop offset="100%" stopColor="var(--flow)" stopOpacity="0" />
+                    </linearGradient>
+                </defs>
                 <rect width="46" height="82" rx="4" className="iso-side" />
                 <rect x="3.5" y="5.5" width="39" height="71" rx="2.5" className="iso-detail" />
                 {/* Speaker pill & home bar */}
                 <path d="M17 9.5H29M16 73H30" fill="none" strokeWidth="1.4" />
 
-                {state === 'camera' ? (
-                    <g fill="none">
-                        <path
-                            d="M10 33V25H18M28 25H36V33M36 49V57H28M18 57H10V49"
-                            stroke="var(--flow)"
-                            strokeWidth="1.6"
-                        />
-                        <line x1="11" y1="41" x2="35" y2="41" className="iso-scan-beam-phone" />
-                    </g>
-                ) : state === 'ok' ? (
-                    <g className="iso-verified-check" fill="none" stroke="var(--ok)">
-                        <circle cx="23" cy="41" r="12.5" fill="var(--ok-soft)" strokeWidth="1.8" />
-                        <path d="M16.5 41L21 45.5L30 35.5" strokeWidth="2.4" />
-                    </g>
-                ) : (
-                    <g
-                        fill="none"
-                        stroke={state === 'prompt' ? 'var(--accent)' : 'var(--muted)'}
-                        className={state === 'prompt' ? 'iso-fp-pulse' : undefined}
-                    >
-                        <path d="M11.5 44V39a11.5 11.5 0 0 1 23 0v7M16 48V39a7 7 0 0 1 14 0v11M20.5 51V39a2.5 2.5 0 0 1 5 0v14" />
-                        {state === 'prompt' && (
-                            <circle cx="23" cy="42" r="14.5" stroke="var(--accent)" strokeOpacity=".45" />
-                        )}
-                    </g>
-                )}
+                <g key={state} className="iso-phone-screen-state">
+                    {state === 'camera' ? (
+                        <g fill="none" clipPath={`url(#${screenId}-screen)`}>
+                            <path
+                                d="M10 33V25H18M28 25H36V33M36 49V57H28M18 57H10V49"
+                                stroke="var(--flow)"
+                                strokeWidth="1.6"
+                                className="iso-reticle iso-reticle-scan"
+                            />
+                            <g className="iso-scan-beam-phone">
+                                <rect x="9" y="33" width="28" height="16" fill={`url(#${screenId}-beam)`} stroke="none" />
+                                <line x1="11" y1="41" x2="35" y2="41" stroke="var(--flow)" strokeWidth="2" strokeLinecap="round" />
+                            </g>
+                        </g>
+                    ) : state === 'ok' ? (
+                        <g className="iso-verified-check" fill="none" stroke="var(--ok)">
+                            <g className="iso-badge-pop-inline">
+                                <circle cx="23" cy="41" r="12.5" fill="var(--ok-soft)" strokeWidth="1.8" />
+                                <path d="M16.5 41L21 45.5L30 35.5" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                            </g>
+                        </g>
+                    ) : (
+                        <g
+                            fill="none"
+                            stroke={state === 'prompt' ? 'var(--accent)' : 'var(--muted)'}
+                            className={state === 'prompt' ? 'iso-fp-pulse' : undefined}
+                        >
+                            <path d="M11.5 44V39a11.5 11.5 0 0 1 23 0v7M16 48V39a7 7 0 0 1 14 0v11M20.5 51V39a2.5 2.5 0 0 1 5 0v14" />
+                            {state === 'prompt' && (
+                                <>
+                                    <circle cx="23" cy="42" r="14.5" stroke="var(--accent)" strokeOpacity=".45" />
+                                    <circle cx="23" cy="42" r="14.5" className="iso-fp-ring" stroke="var(--accent)" />
+                                </>
+                            )}
+                        </g>
+                    )}
+                </g>
             </g>
         </g>
     );

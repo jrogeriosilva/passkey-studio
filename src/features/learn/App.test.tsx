@@ -122,3 +122,39 @@ test('resumes the remaining step time after pausing and switching views', () => 
   act(() => { vi.advanceTimersByTime(1); });
   expect(screen.getByRole('status')).toHaveTextContent('2 / 8');
 });
+
+test('highlights active actors and verification tone in the sequence diagram', () => {
+  window.history.replaceState({}, '', '/fido2-demo/?ceremony=hello&mode=register&step=9');
+  render(<Learn />);
+  fireEvent.click(screen.getByRole('radio', { name: 'Sequence' }));
+  const region = screen.getByRole('region', { name: 'Interactive ceremony sequence' });
+  const rpHeader = within(region).getByText('Relying party');
+  expect(rpHeader).toHaveAttribute('data-active', 'true');
+  expect(rpHeader).toHaveAttribute('data-tone', 'ok');
+  const currentStep = within(region).getByRole('button', { current: 'step' });
+  expect(currentStep.closest('li')).toHaveAttribute('data-tone', 'ok');
+});
+
+test('supports interactive cross-highlighting across payload guide diagrams', () => {
+  render(<Learn />);
+  const article = screen.getByRole('article');
+
+  // Lifecycle paired phase selection
+  const regStep = within(article).getByRole('button', { name: 'Authenticator creates a key pair' });
+  fireEvent.click(regStep);
+  expect(regStep).toHaveAttribute('aria-pressed', 'true');
+  expect(within(article).getByRole('button', { name: 'Authenticator signs using the private key' })).toHaveAttribute('aria-pressed', 'true');
+
+  // Credential envelope ceremony filter
+  const filterGroup = within(article).getByRole('group', { name: 'Highlight ceremony fields' });
+  const regFilter = within(filterGroup).getByRole('button', { name: 'Registration' });
+  fireEvent.click(regFilter);
+  expect(regFilter).toHaveAttribute('aria-pressed', 'true');
+  expect(article.querySelector('.payload-tree')).toHaveAttribute('data-filter', 'register');
+
+  // AuthenticatorData AT flag causal link
+  const atFlag = within(article).getByRole('button', { name: /bit 6.*AT/i });
+  fireEvent.click(atFlag);
+  expect(atFlag).toHaveAttribute('aria-pressed', 'true');
+  expect(article.querySelector('.payload-byte-explorer')).toHaveAttribute('data-link', 'at');
+});
