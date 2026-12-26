@@ -118,18 +118,34 @@ function createStage(host: SVGGElement, artwork: SVGGElement) {
   let pausedAt: number | null = null;
   let started = 0;
   let resume: (() => void) | undefined;
+  function easeOutCubic(t: number) {
+    return 1 - (1 - t) ** 3;
+  }
+  function easeInOutCubic(t: number) {
+    return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+  }
+  function easeOutQuart(t: number) {
+    return 1 - (1 - t) ** 4;
+  }
   function move() {
     cancelAnimationFrame(frame);
     resume = undefined;
     if (!shot) return;
     const [x, y, zoom] = shots[shot.focus];
     const slides = artwork.querySelectorAll<SVGGElement>('.iso-usb-slide');
+    const leader = artwork.querySelector<SVGPathElement>('.iso-usb-leader');
     const insert = slides.length > 0 && shot.state === 'inserted';
     const targetGap = shot.state === 'idle' ? 108 : 0;
     function placeKey(gap: number) {
       usbGap = gap;
       const translation = `translate(${gap * Math.sqrt(3) / 2} ${gap / 2})`;
       slides.forEach(part => part.setAttribute('transform', translation));
+      if (leader) {
+        const ratio = Math.max(0, Math.min(1, gap / 108));
+        const ax = (-79 + 91 * ratio).toFixed(1);
+        const ay = (-36 + 52 * ratio).toFixed(1);
+        leader.setAttribute('d', `M${ax} ${ay}L12 17V33`);
+      }
     }
     const amount = shot.transfer ? 0 : 0.16;
     const insideLaptop = shot.focus === 'tpm';
@@ -141,7 +157,7 @@ function createStage(host: SVGGElement, artwork: SVGGElement) {
     contour.visible = false;
     if (media?.matches || shot.pinned !== null) {
       const progress = insert && shot.pinned !== null ? Math.min(1, shot.pinned) : 1;
-      const eased = progress * progress * (3 - 2 * progress);
+      const eased = easeOutQuart(progress);
       placeKey(108 + (targetGap - 108) * eased);
       pose = insideLaptop ? target : { x: 400, y: 210, zoom: 0.96 };
       draw();
@@ -166,24 +182,30 @@ function createStage(host: SVGGElement, artwork: SVGGElement) {
     contour.position.set(depth + horizontal, 0.1, depth - horizontal);
     const radius = shot.focus === 'client' ? 88 : shot.focus === 'usb' ? 25 : 53;
     const touching = shot.state === 'touch' || shot.state === 'blink';
-    contour.material.color.setHex(touching ? 0xf1bd55 : 0x84b0ff);
+    const verified = shot.state === 'done';
+    contour.material.color.setHex(verified ? 0x5ed7a3 : touching ? 0xe2b04c : 0x84b0ff);
     const start = pose;
     const initialGap = usbGap;
+    const zoomTransition = insideLaptop || start.zoom > 2;
     started = performance.now();
-    const duration = insideLaptop || start.zoom > 2 ? 840 : insert ? 640 : 480;
+    const duration = zoomTransition ? 760 : insert ? 620 : 460;
     function animate(now: number) {
       const t = Math.min(1, Math.max(0, (now - started) / duration));
-      const f = t * t * (3 - 2 * t);
-      const magnification = start.zoom * (target.zoom / start.zoom) ** f;
-      placeKey(initialGap + (targetGap - initialGap) * f);
+      const cameraEase = zoomTransition ? easeInOutCubic(t) : easeOutCubic(t);
+      const keyEase = easeOutQuart(t);
+      const magnification = start.zoom * (target.zoom / start.zoom) ** cameraEase;
+      placeKey(initialGap + (targetGap - initialGap) * keyEase);
       pose = {
-        x: start.x + (target.x - start.x) * f,
-        y: start.y + (target.y - start.y) * f,
+        x: start.x + (target.x - start.x) * cameraEase,
+        y: start.y + (target.y - start.y) * cameraEase,
         zoom: magnification,
       };
       contour.visible = !insideLaptop && !shot?.transfer && t < 1;
-      contour.scale.setScalar(radius * (0.85 + 0.55 * f));
-      contour.material.opacity = 0.75 * (1 - t);
+      const pulseEase = easeOutCubic(t);
+      contour.scale.setScalar(radius * (0.88 + 0.56 * pulseEase));
+      const fadeIn = Math.min(1, t / 0.16);
+      const fadeOut = 1 - Math.max(0, (t - 0.16) / 0.84) ** 1.3;
+      contour.material.opacity = 0.78 * fadeIn * fadeOut;
       draw();
       resume = t < 1 ? () => { frame = requestAnimationFrame(animate); } : undefined;
       if (pausedAt === null) resume?.();
