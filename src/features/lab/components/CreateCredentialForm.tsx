@@ -147,7 +147,7 @@ export default function CreateCredentialForm({ mode, onCredentialCreated }: Prop
   return (
     <div className="flex flex-col gap-5" onKeyDown={event => { if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') { event.preventDefault(); if (!loading) void handleCreate() } }}>
       {mode === 'simulated' && (
-        <Field label="Credential algorithm" htmlFor="creation-algorithm" hint="A fresh key pair is generated during each registration. The selected algorithm must be allowed by pubKeyCredParams.">
+        <Field label="Credential algorithm" htmlFor="creation-algorithm" hint="Each registration generates a new key pair. Choose an algorithm listed in pubKeyCredParams.">
           <Select
             id="creation-algorithm"
             value={algorithm}

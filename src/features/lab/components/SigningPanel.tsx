@@ -158,7 +158,7 @@ export default function SigningPanel({ mode, refreshKey, onAssertionGenerated }:
             disabled={noCredentials}
           >
             <option value="">
-              {mode === 'hardware' ? 'Let the browser choose a credential' : noCredentials ? 'No simulated credentials' : 'Select a credential…'}
+              {mode === 'hardware' ? 'Browser selects credential' : noCredentials ? 'No simulated credentials' : 'Select a credential…'}
             </option>
             {credentials.map(c => (
               <option key={c.id} value={c.id}>

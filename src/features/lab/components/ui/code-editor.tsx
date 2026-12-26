@@ -58,7 +58,7 @@ export function CodeEditor({
       return highlighter
         .codeToHtml(code, { lang: language, theme: 'one-dark-pro' })
         // Drop Shiki's own background/padding so the card color shows through.
-        .replace(/<pre[^>]*>/, '<pre style="margin:0;padding:0;background:transparent;font:inherit;line-height:inherit;">')
+        .replace(/<pre[^>]*>/, '<pre style="margin:0;padding:0;background:transparent;white-space:inherit;overflow-wrap:inherit;font:inherit;line-height:inherit;">')
         .replace(/(<code[^>]*)style="[^"]*"/, '$1')
     } catch {
       return null
@@ -73,8 +73,8 @@ export function CodeEditor({
     padding: '0.5rem 0.625rem',
     margin: 0,
     tabSize: 2,
-    whiteSpace: 'pre',
-    overflowWrap: 'normal',
+    whiteSpace: 'pre-wrap',
+    overflowWrap: 'anywhere',
     wordBreak: 'normal',
     border: 0,
   }
@@ -82,7 +82,7 @@ export function CodeEditor({
   return (
     <div
       className={cn(
-        'w-full rounded-lg border border-[var(--input)] bg-card text-sm font-mono',
+        'json-editor w-full rounded-lg border border-[var(--input)] bg-card text-sm font-mono',
         'overflow-auto focus-within:border-[var(--ring)] focus-within:ring-3 focus-within:ring-[var(--ring)]/30',
         className,
       )}
@@ -92,7 +92,7 @@ export function CodeEditor({
         if (e.target === e.currentTarget) textareaRef.current?.focus()
       }}
     >
-      <div style={{ position: 'relative', width: 'max-content', minWidth: '100%', minHeight }}>
+      <div style={{ position: 'relative', width: '100%', minHeight }}>
         {html ? (
           <div
             aria-hidden

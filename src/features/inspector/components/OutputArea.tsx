@@ -79,7 +79,7 @@ export function OutputArea({ decodeResult, detectedType }: OutputAreaProps) {
     return (
       <OutputShell>
         <p className="px-4 py-4 text-sm text-muted-foreground lg:min-h-64">
-          Paste a payload or load a sample to see its decoded fields.
+          Decoded fields appear here as you type.
         </p>
       </OutputShell>
     )
@@ -121,11 +121,13 @@ export function OutputArea({ decodeResult, detectedType }: OutputAreaProps) {
           </span>
         )
       }
-      actions={<div className="flex flex-wrap items-center gap-2">
+      actions={<div className="grid w-full grid-cols-2 items-center justify-items-start gap-y-1 sm:flex sm:w-auto sm:flex-wrap sm:gap-x-2">
         <label className="text-sm text-muted-foreground">Bytes <select aria-label="Byte format" value={encoding} onChange={e => setEncoding(e.target.value as "hex" | "base64url")}><option>hex</option><option>base64url</option></select></label>
-        <Button variant="ghost" size="sm" onClick={() => setExpansion(v => ({ all: true, key: v.key + 1 }))}>Expand all</Button>
-        <Button variant="ghost" size="sm" onClick={() => setExpansion(v => ({ all: false, key: v.key + 1 }))}>Collapse all</Button>
-        <CopyAllButton tree={tree} />
+        <div className="col-span-2 flex items-center sm:contents">
+          <Button variant="ghost" size="sm" onClick={() => setExpansion(v => ({ all: true, key: v.key + 1 }))}>Expand all</Button>
+          <Button variant="ghost" size="sm" onClick={() => setExpansion(v => ({ all: false, key: v.key + 1 }))}>Collapse all</Button>
+        </div>
+        <div className="col-start-2 row-start-1 justify-self-end"><CopyAllButton tree={tree} /></div>
       </div>}
     >
       {(auth || client) && <dl className="flex flex-wrap gap-x-6 gap-y-2 border-b border-border px-4 py-3 text-xs">

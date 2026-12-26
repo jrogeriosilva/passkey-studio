@@ -21,7 +21,7 @@ function Field({ label, htmlFor, required, hint, action, className, children, ..
       </div>
       {children}
       {hint && (
-        <p className="text-[13px] leading-relaxed text-[var(--muted-foreground)]">{hint}</p>
+        <p className="max-w-[75ch] text-sm leading-relaxed text-[var(--muted-foreground)]">{hint}</p>
       )}
     </div>
   )
