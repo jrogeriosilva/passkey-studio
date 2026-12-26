@@ -9,6 +9,7 @@ import { cn } from '../../../lib/utils'
 
 interface Props {
   refreshKey: number
+  onCreate: () => void
 }
 
 function CredentialRow({ credential, onDelete }: { credential: StoredCredential; onDelete: () => void }) {
@@ -84,7 +85,7 @@ function CredentialRow({ credential, onDelete }: { credential: StoredCredential;
   )
 }
 
-export default function CredentialManager({ refreshKey }: Props) {
+export default function CredentialManager({ refreshKey, onCreate }: Props) {
   const [error, setError] = useState('')
   const [credentials, setCredentials] = useState<StoredCredential[]>([])
 
@@ -111,7 +112,7 @@ export default function CredentialManager({ refreshKey }: Props) {
     return (
       <EmptyState
         title="No local credential records"
-        description="Create a credential in the Create credential tab to view its metadata and public key."
+        action={<Button variant="outline" onClick={onCreate}>Create credential</Button>}
       />
     )
   }

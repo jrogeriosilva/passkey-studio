@@ -18,7 +18,7 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    min-width: 320px;
+    min-width: 0;
     width: 100%;
     margin: 0;
   }
@@ -76,5 +76,6 @@ input, textarea { caret-color: #84b0ff; }
 
 @media (max-width: 639px), (pointer: coarse) {
   button, select, summary { min-height:44px; min-width:44px; }
+  select, input, .json-editor { font-size:16px; }
 }
 }

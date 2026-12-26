@@ -4,7 +4,7 @@ import type { Mode } from './types.ts';
 export const CONTENT = {
     htmlLang: 'en',
     h1: 'FIDO2 ceremonies, step by step',
-    lede: ['Choose an ', createElement('strong', { key: 0 }, 'authenticator'), ' and play through registration or authentication.'],
+    lede: ['Trace registration or authentication with ', createElement('strong', { key: 0 }, 'illustrative data'), '.'],
     ariaAuth: 'Authenticator', ariaMode: 'Ceremony type', ariaStage: 'Animation stage',
     tabUsb: 'USB key', tabUsbSub: 'Physical touch · CTAP2 over USB',
     tabHello: 'Windows Hello', tabHelloSub: 'Face or PIN · key in the TPM',
@@ -13,7 +13,7 @@ export const CONTENT = {
     nodeRp: 'Server (Relying Party)', nodeClient: 'Browser (client)',
     reset: 'Restart', prev: 'Previous', play: 'Play', pause: 'Pause', next: 'Next',
     stepsTitle: (mode: Mode, name: string) => (mode === 'login' ? 'Authentication with ' : 'Registration with ') + name,
-    stepsSub: (n: number) => n + ' steps · click a step to jump to it',
+    stepsSub: (n: number) => n + ' steps',
     dataTransit: 'Data in transit', dataRp: 'On the server', dataAuth: 'On the authenticator',
     tags: { user: 'user action', rp: 'server', client: 'browser', auth: 'authenticator' },
     fact1t: 'Each attempt gets a fresh challenge', fact1p: 'This example uses 32 random bytes; WebAuthn recommends at least 16 with sufficient entropy. The server checks freshness, expiry and single use to prevent replay.',

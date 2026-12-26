@@ -64,10 +64,10 @@ export default function Base64Converter() {
   }
 
   return <section aria-labelledby="converter-heading">
-    <h2 id="converter-heading" className="text-lg font-semibold">Base64url converter</h2>
-    <p id="converter-help" className="mt-1 max-w-prose text-sm text-muted-foreground">Encode text or decode base64url. Binary data is shown as hexadecimal.</p>
+    <h2 id="converter-heading" className="sr-only">Base64url converter</h2>
+    <p id="converter-help" className="mt-1 max-w-prose text-sm text-muted-foreground">Convert between UTF-8 text and base64url. Binary output is shown in hex.</p>
 
-    <div className="mt-5 grid items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+    <div className="mt-5 grid items-start gap-4 lg:grid-cols-2">
       <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-card focus-within:border-ring">
         <div className="flex min-h-14 items-center justify-between gap-2 border-b border-border px-4">
           <label htmlFor="base64-input" className="text-sm font-medium">Input</label>
@@ -76,19 +76,24 @@ export default function Base64Converter() {
         <Textarea id="base64-input" value={input} aria-describedby={error ? "converter-help converter-error" : "converter-help"} aria-invalid={!!error}
           onChange={event => { setInput(event.target.value); resetResult() }}
           placeholder="Type text to encode or paste base64url to decode…"
-          className="h-56 max-h-80 resize-y rounded-none border-0 bg-transparent px-4 py-3 font-mono text-base [field-sizing:fixed] dark:bg-transparent"
+          className="h-32 sm:h-56 max-h-80 resize-y rounded-none border-0 bg-transparent px-4 py-3 font-mono text-base [field-sizing:fixed] dark:bg-transparent"
           spellCheck={false} autoComplete="off" autoCorrect="off" autoCapitalize="off" />
       </div>
 
-      <div className="flex items-center justify-center">
-        <Button variant="outline" className="min-h-11 gap-2" disabled={!output} onClick={() => {
-          const previousInput = input
-          setInput(output)
-          resetResult()
-          setOutput(previousInput)
-        }}>
-          <ArrowDownUp aria-hidden="true" />Swap
-        </Button>
+      <div className="lg:col-start-1 lg:row-start-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button className="min-h-11 hover:bg-primary/80" aria-label="Decode base64url → text" onClick={handleDecode}>Decode</Button>
+          <Button variant="secondary" className="min-h-11" aria-label="Encode text → base64url" onClick={handleEncode}>Encode</Button>
+          <Button variant="ghost" className="ml-auto min-h-11 gap-2" disabled={!output} onClick={() => {
+            const previousInput = input
+            setInput(output)
+            resetResult()
+            setOutput(previousInput)
+          }}>
+            <ArrowDownUp aria-hidden="true" />Swap
+          </Button>
+        </div>
+        {error && <p id="converter-error" role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
       </div>
 
       <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-card focus-within:border-ring">
@@ -97,15 +102,10 @@ export default function Base64Converter() {
           <CopyValue value={output} label="Copy output" />
         </div>
         <Textarea id="base64-output" value={output} readOnly placeholder="The result will appear here."
-          className="h-56 max-h-80 resize-y rounded-none border-0 bg-transparent px-4 py-3 font-mono text-base [field-sizing:fixed] dark:bg-transparent" />
+          className="h-32 sm:h-56 max-h-80 resize-y rounded-none border-0 bg-transparent px-4 py-3 font-mono text-base [field-sizing:fixed] dark:bg-transparent" />
       </div>
     </div>
 
-    <div className="mt-4 flex flex-wrap gap-2">
-      <Button className="min-h-11 hover:bg-primary/80" onClick={handleDecode}>Decode base64url → text</Button>
-      <Button variant="secondary" className="min-h-11" onClick={handleEncode}>Encode text → base64url</Button>
-    </div>
-    {error && <p id="converter-error" role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
     <div role="status" className="mt-3 text-sm text-muted-foreground">
       {decodedBytes !== null && <p>{decodedBytes} {decodedBytes === 1 ? "decoded byte" : "decoded bytes"}</p>}
       {outputIsHex && <p>The bytes are not UTF-8 text. The result is shown in hexadecimal.</p>}

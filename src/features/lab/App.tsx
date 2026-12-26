@@ -1,11 +1,5 @@
 import { StorageTools } from './components/StorageTools'
 import { useEffect, useState } from 'react'
-import {
-  Database,
-  KeyRound,
-  Signature,
-  type LucideIcon,
-} from 'lucide-react'
 import CreateCredentialForm from './components/CreateCredentialForm'
 import SigningPanel from './components/SigningPanel'
 import AssertionDisplay, { type AssertionData } from './components/AssertionDisplay'
@@ -20,7 +14,6 @@ type Mode = 'simulated' | 'hardware'
 interface TabDef {
   id: Tab
   label: string
-  icon: LucideIcon
   description: string
   /** Whether the panel's behaviour depends on the selected authenticator mode. */
   modeAware: boolean
@@ -30,22 +23,19 @@ const TABS: TabDef[] = [
   {
     id: 'create',
     label: 'Create credential',
-    icon: KeyRound,
-    description: 'Create a registration response from the server options, then send it to the RP server for verification.',
+    description: 'Use the sample or paste options from your RP server. Send the response back for verification.',
     modeAware: true,
   },
   {
     id: 'sign',
     label: 'Sign',
-    icon: Signature,
-    description: 'Generate an assertion signing authenticatorData and SHA-256(clientDataJSON), which includes the server challenge.',
+    description: 'Sign a challenge with a credential, then send the assertion to your RP server for verification.',
     modeAware: true,
   },
   {
     id: 'creds',
     label: 'Credentials',
-    icon: Database,
-    description: 'This browser stores simulated credentials and local WebAuthn records. The RP server must still verify each registration.',
+    description: 'Manage simulated credentials and WebAuthn records saved in this browser.',
     modeAware: false,
   },
 ]
@@ -54,7 +44,7 @@ function ModeMenu({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void 
   return <label className="flex shrink-0 flex-col gap-1 text-sm">Authenticator mode
     <Select value={mode} onChange={event => onChange(event.target.value as Mode)} className={mode === 'simulated' ? 'text-[var(--warning)]' : 'text-[var(--success)]'}>
       <option value="simulated">Simulated · SubtleCrypto</option>
-      <option value="hardware">WebAuthn · Browser authenticator</option>
+      <option value="hardware">WebAuthn · Browser</option>
     </Select>
   </label>
 }
@@ -85,7 +75,6 @@ export default function App() {
       <div role="tablist" aria-label="Tools" className="studio-tabs">
         {TABS.map(tab => {
           const active = tab.id === activeTab
-          const Icon = tab.icon
           return (
             <button
               key={tab.id}
@@ -105,7 +94,6 @@ export default function App() {
               }}
               onClick={() => setActiveTab(tab.id)}
             >
-              <Icon size={16} aria-hidden="true" />
               {tab.label}
             </button>
           )
@@ -113,13 +101,13 @@ export default function App() {
       </div>
 
       <section role="tabpanel" id="tool-panel" aria-labelledby={`tab-${activeTab}`}>
-        <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">{current.description}</p>
           {current.modeAware && <ModeMenu mode={mode} onChange={next => { setMode(next); setAssertion(null) }} />}
         </div>
         {current.modeAware && <div className="mb-5"><Alert variant={mode === 'simulated' ? 'warning' : 'info'}>{mode === 'simulated'
-          ? 'For development and testing only. Simulated mode uses SubtleCrypto and stores unencrypted private keys in localStorage. Do not use production credentials.'
-          : <>WebAuthn uses a browser-selected authenticator or passkey provider, which may use hardware, software or synced passkeys. The private key is not exposed to this page. The RP ID must be this host or a valid parent domain, and the RP server must accept this page's origin.{window.location.hostname === '127.0.0.1' && <> For local development, <a className="underline" href={window.location.href.replace('127.0.0.1', 'localhost')}>open on localhost</a> and restore the sample to use an RP ID accepted by the browser.</>}</>}</Alert></div>}
+          ? 'For testing only. Simulated private keys are stored unencrypted in localStorage. Never use production credentials.'
+          : <>Your browser selects an authenticator or passkey provider. This page never receives the private key. The RP ID must be this host or a valid parent domain, and the RP server must accept this page's origin.{window.location.hostname === '127.0.0.1' && <> For local development, <a className="underline" href={window.location.href.replace('127.0.0.1', 'localhost')}>open on localhost</a> and restore the sample to use an RP ID accepted by the browser.</>}</>}</Alert></div>}
         <section hidden={activeTab !== 'create'} aria-label="Create credential">
           <CreateCredentialForm mode={mode} onCredentialCreated={handleCredentialCreated} />
         </section>
@@ -136,7 +124,10 @@ export default function App() {
         </section>
 
         <section hidden={activeTab !== 'creds'} className="flex flex-col gap-4">
-          <CredentialManager refreshKey={refreshKey} />
+          <CredentialManager refreshKey={refreshKey} onCreate={() => {
+            setActiveTab('create')
+            document.getElementById('tab-create')?.focus()
+          }} />
           <StorageTools onChange={handleCredentialCreated} />
         </section>
       </section>

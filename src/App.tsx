@@ -62,6 +62,6 @@ export default function App() {
         {item.style === 'inspector' ? <Inspector incomingInput={inspection} /> : item.style === 'learn' ? <Learn /> : <Lab />}
       </div></Activity>)}
     </div>
-    <footer className="studio-footer"><p>Payloads are processed in your browser. Simulated keys are stored locally for development.</p><nav aria-label="References"><a href="https://www.w3.org/TR/webauthn-3/" target="_blank" rel="noopener noreferrer">WebAuthn</a><a href="https://fidoalliance.org/specifications/" target="_blank" rel="noopener noreferrer">FIDO Alliance</a></nav></footer>
+    <footer className="studio-footer"><a href="#top">Back to top</a><nav aria-label="References"><a href="https://www.w3.org/TR/webauthn-3/" target="_blank" rel="noopener noreferrer">WebAuthn specification</a><a href="https://fidoalliance.org/specifications/" target="_blank" rel="noopener noreferrer">FIDO Alliance</a></nav></footer>
   </div>;
 }
